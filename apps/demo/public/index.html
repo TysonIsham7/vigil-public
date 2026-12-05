@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Vigil demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f5f2;
+      --ink: #1c1915;
+      --muted: #4a453e;
+      --line: #d5d0c8;
+      --accent: #0b3d4a;
+      --card: #fffcf8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141311;
+        --ink: #f4f1eb;
+        --muted: #c8c2b8;
+        --line: #3c3934;
+        --accent: #9ad4e2;
+        --card: #1e1c19;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 1.05rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 0.75rem; }
+    h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+    h3 { font-size: 1rem; margin: 1.25rem 0 0.4rem; }
+    a { color: var(--accent); }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    section {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    p { margin: 0.5rem 0; }
+    .note { color: var(--muted); font-size: 0.95rem; }
+    form { display: grid; gap: 0.6rem; }
+    label { font-weight: 650; }
+    input, button {
+      font: inherit;
+      min-height: 44px;
+      border-radius: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 0.4rem 0.6rem;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+    button {
+      width: fit-content;
+      padding: 0.4rem 0.9rem;
+      border: 2px solid var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    dl { display: grid; grid-template-columns: 9rem 1fr; gap: 0.35rem 0.75rem; margin: 0.75rem 0; }
+    dt { font-weight: 650; }
+    dd { margin: 0; font-family: ui-monospace, monospace; }
+    ul { padding-left: 1.2rem; }
+    pre {
+      overflow: auto;
+      max-height: 24rem;
+      padding: 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      font: 0.85rem/1.45 ui-monospace, monospace;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Vigil demo</h1>
+    <p>This page runs Vigil's scan on the bundled sample project. It does not upload files or run the code it reads.</p>
+    <p>
+      <a href="https://github.com/TysonIsham7/vigil-public">Repository</a>
+      ·
+      <a href="https://github.com/TysonIsham7/vigil-public#dev">Quickstart</a>
+    </p>
+    <noscript><p>The buttons need JavaScript. The scan itself runs on the server.</p></noscript>
+
+    <section aria-labelledby="sample-heading">
+      <h2 id="sample-heading">Sample project</h2>
+      <button type="button" id="sample">Scan the sample project</button>
+    </section>
+
+    <section aria-labelledby="url-heading">
+      <h2 id="url-heading">Visitor URL check</h2>
+      <form id="url-form" novalidate>
+        <label for="url">http or https URL</label>
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" required placeholder="https://example.com/">
+        <button type="submit" id="check">Check URL</button>
+      </form>
+      <p class="note">One public URL, fetched as a visitor. Private, loopback, link-local, and metadata hosts are refused. Page scripts are not run.</p>
+    </section>
+
+    <section id="result" aria-live="polite" aria-busy="false">
+      <h2>Result</h2>
+      <p id="status" role="status" tabindex="-1">No scan yet.</p>
+      <div id="output" hidden>
+        <dl>
+          <dt>Verdict</dt>
+          <dd id="verdict"></dd>
+          <dt>block_deploy</dt>
+          <dd id="block-deploy"></dd>
+        </dl>
+        <h3>Findings</h3>
+        <ul id="findings"></ul>
+        <h3>Readable report</h3>
+        <pre id="text"></pre>
+        <h3>Raw JSON</h3>
+        <pre id="json"></pre>
+      </div>
+    </section>
+  </main>
+  <script>
+    const sampleButton = document.getElementById("sample");
+    const checkButton = document.getElementById("check");
+    const urlInput = document.getElementById("url");
+    const form = document.getElementById("url-form");
+    const status = document.getElementById("status");
+    const output = document.getElementById("output");
+    const result = document.getElementById("result");
+
+    function setBusy(busy) {
+      sampleButton.disabled = busy;
+      checkButton.disabled = busy;
+      urlInput.disabled = busy;
+      result.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+
+    function show(payload) {
+      document.getElementById("verdict").textContent = String(payload.verdict);
+      document.getElementById("block-deploy").textContent = payload.block_deploy ? "true" : "false";
+      const list = document.getElementById("findings");
+      list.replaceChildren();
+      const findings = payload.report && Array.isArray(payload.report.findings) ? payload.report.findings : [];
+      if (findings.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "(none)";
+        list.append(item);
+      } else {
+        for (const finding of findings) {
+          const item = document.createElement("li");
+          const flag = finding.recommendationOnly ? "recommendation" : finding.severity;
+          item.textContent = "[" + flag + "] " + finding.id + " " + finding.file + ":" + finding.line + " " + finding.title;
+          list.append(item);
+        }
+      }
+      document.getElementById("text").textContent = String(payload.text ?? "");
+      document.getElementById("json").textContent = JSON.stringify(payload.report, null, 2);
+      status.textContent = "Scan finished.";
+      output.hidden = false;
+    }
+
+    async function run(body) {
+      status.textContent = "Scanning…";
+      output.hidden = true;
+      setBusy(true);
+      try {
+        const response = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "content-type": "application/json", "accept": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          status.textContent = typeof payload.error === "string" ? payload.error : "The scan did not finish.";
+          status.focus();
+          return;
+        }
+        show(payload);
+        status.focus();
+      } catch {
+        status.textContent = "The scan did not finish.";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    sampleButton.addEventListener("click", function () {
+      run({ action: "sample" });
+    });
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const url = urlInput.value.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        status.textContent = "Enter an http or https URL.";
+        output.hidden = true;
+        return;
+      }
+      run({ action: "check-url", url: url });
+    });
+  </script>
+</body>
+</html>

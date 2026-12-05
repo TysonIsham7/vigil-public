@@ -1,0 +1,18 @@
+{
+  "name": "@vigil/demo",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Browser demo that runs the Vigil scan on the bundled sample. Not published.",
+  "engines": {
+    "node": ">=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@vigil/core": "workspace:*",
+    "@vigil/intel": "workspace:*",
+    "@vigil/netcheck": "workspace:*"
+  }
+}
