@@ -58,6 +58,7 @@ A page and a certificate also do not show the host kernel behind a site. `KERNEL
 | `apps/cli` | `vigil scan`, `gate`, `check-url`, `check-backend`, `deps`, `doctor`, `trust-audit`, `serve`, `native-host`, `agent-guard` |
 | `apps/extension` | Chrome MV3 extension. High Security Mode holds unknown sites. Not a store release. |
 | `apps/safari` | macOS and iOS container for the same extension. Placeholder team id. Not an App Store release. |
+| `apps/demo` | Static page and one Node function that runs the sample scan in a browser. See `apps/demo/README.md`. |
 | `fixtures/` | Vulnerable, clean, phishing, lockfile, and toolchain samples |
 | `docs/TAXONOMY.md` | How findings map to the eleven domains, NIST CSF 2.0, and CIS Controls v8.1 |
 | `docs/CHECK-BACKEND.md` | Passive backend exposure check: what it sends, what it refuses to send, and how findings map |

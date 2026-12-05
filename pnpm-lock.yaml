@@ -51,6 +51,18 @@ importers:
         specifier: ^0.8.2
         version: 0.8.3
 
+  apps/demo:
+    dependencies:
+      '@vigil/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@vigil/intel':
+        specifier: workspace:*
+        version: link:../../packages/intel
+      '@vigil/netcheck':
+        specifier: workspace:*
+        version: link:../../packages/netcheck
+
   apps/extension:
     dependencies:
       '@vigil/core':
