@@ -1,6 +1,20 @@
 # Vigil
 
-Vigil is an early first-pass check for certificates, lookalike sites, and a few known advisories. It is not an audit, not antivirus, and not a store release. A green result means the checks below did not fire. It does not mean the site, the server, or the account is safe.
+Vigil checks a site before you trust it: the certificate chain, lookalike domains, domain age on login pages, and a short list of known advisories. One scan core runs as a CLI, a Chrome extension, and a Safari/iOS container. It also ships `vigil agent-guard`, a local proxy that shows what an AI agent sends out.
+
+It is a first pass, not an audit or antivirus. A green result means these checks did not fire, not that the site is safe. Build it yourself; it is not in any store.
+
+## Try it (about a minute)
+
+Needs Node 22.23.4 or newer on the 22 line, 24.22.1 or newer on the 24 line, or 26.12.1 or newer, and pnpm. Node 23 and 25 are outside those lines.
+
+    git clone https://github.com/TysonIsham7/vigil-public.git && cd vigil-public
+    pnpm install
+    pnpm build
+    pnpm vigil scan fixtures/vulnerable       # sample project with known problems; exit 2 means it blocked
+    pnpm vigil check-url https://example.com  # visitor check of a live site
+
+Chrome extension: open `chrome://extensions`, turn on Developer mode, and load `apps/extension/dist`.
 
 The Chrome extension and the command-line helper run today. The macOS Safari container has built with Xcode 27.1 when code signing is turned off for the compile. The iOS appex copies its web files to the bundle root so the simulator embed check can read Info.plist. Verify that build on a Mac. See [Safari and iOS](#safari-and-ios).
 
