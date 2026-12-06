@@ -108,11 +108,11 @@
     <section aria-labelledby="url-heading">
       <h2 id="url-heading">Visitor URL check</h2>
       <form id="url-form" novalidate>
-        <label for="url">http or https URL</label>
-        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" required placeholder="https://example.com/">
+        <label for="url">Host or URL</label>
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" required placeholder="example.com">
         <button type="submit" id="check">Check URL</button>
       </form>
-      <p class="note">One public URL, fetched as a visitor. Private, loopback, link-local, and metadata hosts are refused. Page scripts are not run.</p>
+      <p class="note">A host with no scheme, such as example.com, is checked as https. An http:// address is kept. Private, loopback, link-local, and metadata hosts are refused. Page scripts are not run.</p>
     </section>
 
     <section id="result" aria-live="polite" aria-busy="false">
@@ -203,15 +203,21 @@
       run({ action: "sample" });
     });
 
+    function withScheme(value) {
+      const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value);
+      if (!match || match[1].indexOf(".") !== -1) return "https://" + value;
+      return value;
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const url = urlInput.value.trim();
-      if (!/^https?:\/\//i.test(url)) {
-        status.textContent = "Enter an http or https URL.";
+      if (!url) {
+        status.textContent = "Enter a host or URL.";
         output.hidden = true;
         return;
       }
-      run({ action: "check-url", url: url });
+      run({ action: "check-url", url: withScheme(url) });
     });
   </script>
 </body>

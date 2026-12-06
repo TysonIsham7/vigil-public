@@ -29,6 +29,6 @@ Dashboard values override `vercel.json`. Set the table above in the project sett
 ## What a reviewer sees
 
 - **Scan the sample project** runs the bundled fixture through `collectFiles` and `scanFilesWithPrompt`, the same calls the command-line helper makes for a directory. The page shows the verdict (`block`), each finding, and `block_deploy` (`true`), then the readable report and the raw JSON.
-- **Check URL** sends one http or https URL. A refused address returns the guard's error and does not fetch it.
+- **Check URL** accepts a host or an http(s) URL. A host with no scheme is checked as https. Any other scheme is refused, and the address guard runs after that normalization. A refused address is not fetched.
 
 `GET /api/scan` only lists the two actions. It does not scan.

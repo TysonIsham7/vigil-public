@@ -109,6 +109,49 @@ describe("SSRF guard", () => {
     expect(url.hostname).toBe("example.com");
   });
 
+  it("adds https to a bare host and keeps an explicit http URL", async () => {
+    const lookup = async () => ["203.0.113.10"];
+    const host = await assertPublicHttpUrl("x.com", lookup);
+    expect(host.protocol).toBe("https:");
+    expect(host.hostname).toBe("x.com");
+    const path = await assertPublicHttpUrl("example.com/path", lookup);
+    expect(path.protocol).toBe("https:");
+    expect(path.hostname).toBe("example.com");
+    expect(path.pathname).toBe("/path");
+    const http = await assertPublicHttpUrl("http://example.com/a", lookup);
+    expect(http.protocol).toBe("http:");
+    expect(http.hostname).toBe("example.com");
+    expect(http.pathname).toBe("/a");
+  });
+
+  it("refuses other schemes and a bare private address after normalization", async () => {
+    for (const target of ["ftp://example.com/", "javascript:alert(1)", "file:///tmp/x"]) {
+      await expect(assertPublicHttpUrl(target), target).rejects.toBeInstanceOf(UrlRejected);
+    }
+    await expect(assertPublicHttpUrl("127.0.0.1")).rejects.toBeInstanceOf(UrlRejected);
+    await expect(assertPublicHttpUrl("169.254.169.254")).rejects.toBeInstanceOf(UrlRejected);
+    let fetched = false;
+    const fetchImpl: typeof fetch = async () => {
+      fetched = true;
+      return new Response("no");
+    };
+    const looked: string[] = [];
+    const lookup = async (host: string) => {
+      looked.push(host);
+      return ["10.1.1.1"];
+    };
+    const bareIp = await post({ action: "check-url", url: "127.0.0.1" }, { fetchImpl, lookup });
+    const linkLocal = await post({ action: "check-url", url: "169.254.169.254" }, { fetchImpl, lookup });
+    const ftp = await post({ action: "check-url", url: "ftp://example.com/" }, { fetchImpl, lookup });
+    const bareHost = await post({ action: "check-url", url: "example.com/path" }, { fetchImpl, lookup });
+    expect(bareIp.status).toBe(400);
+    expect(linkLocal.status).toBe(400);
+    expect(ftp.status).toBe(400);
+    expect(bareHost.status).toBe(400);
+    expect(fetched).toBe(false);
+    expect(looked).toEqual(["example.com"]);
+  });
+
   it("does not fetch a private target from the function", async () => {
     let fetched = false;
     const fetchImpl: typeof fetch = async () => {
