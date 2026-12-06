@@ -10,7 +10,7 @@ export default tseslint.config(
       "coverage/**",
       "fixtures/**",
       "apps/safari/Shared (Extension)/Resources/**",
-      "apps/demo/api/**",
+      "apps/demo/api/scan.bundle.mjs",
       "apps/demo/certs/**",
       "apps/demo/fixtures/**",
     ],

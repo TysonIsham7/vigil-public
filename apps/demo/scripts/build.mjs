@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const demoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = join(demoRoot, "../..");
-const outfile = join(demoRoot, "api/scan.mjs");
+const outfile = join(demoRoot, "api/scan.bundle.mjs");
 
 mkdirSync(dirname(outfile), { recursive: true });
 await build({

@@ -13,15 +13,16 @@ Create a project from this repository and leave it as a preview. Do not point it
 | Root Directory | `apps/demo` |
 | Include source files outside the Root Directory | On |
 | Framework Preset | Other |
-| Node.js Version | 22.x, at least 22.23.4 (the workspace `engines` field rejects an older 22) |
+| Node.js Version | 22.x, at least 22.23.4. The workspace `engines` field and this project setting choose Node 22. `vercel.json` does not set a function runtime. |
 | Install Command | `sh -c 'if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --frozen-lockfile --dir ../..; fi'` |
 | Build Command | `node scripts/build.mjs` |
 | Output Directory | `public` |
 | Function | `api/scan.mjs` |
-| Function runtime | `nodejs22.x` |
 | Max Duration | 20 seconds |
 
-`vercel.json` sets the install command, build command, output directory, runtime, max duration, and the fixture plus CA bundle copied beside the function. The install command works both when Vercel starts in `apps/demo` and when it starts at the workspace root. The build bundles `src/server.ts` with esbuild, then copies `fixtures/vulnerable` and the pinned Mozilla CA file into this directory so the function can read them. Those copies are build output and are not committed.
+`api/scan.mjs` is committed, so a deploy of this directory can see the function before the build runs. The build bundles `src/server.ts` to `api/scan.bundle.mjs`, which that file imports, and copies `fixtures/vulnerable` plus the pinned Mozilla CA file into this directory. `includeFiles` in `vercel.json` ships those copies with the function. They are build output and are not committed. Node 22 comes from the workspace `engines` field and the project Node.js version, not from a `runtime` key.
+
+`vercel.json` sets the install command, build command, output directory, and the 20 second max duration. The install command works both when Vercel starts in `apps/demo` and when it starts at the workspace root.
 
 Dashboard values override `vercel.json`. Set the table above in the project settings so they match the file. Leave the production deployment alone.
 

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -176,6 +176,22 @@ describe("function limits", () => {
     expect(left).not.toContain("203.0.113");
     expect(left).not.toBe(right);
     expect(clientKey(new Request("http://demo.local/api/scan"))).toBe("anon");
+  });
+});
+
+describe("vercel entry", () => {
+  it("keeps a source function and leaves runtime to the project Node version", () => {
+    const config = JSON.parse(readFileSync(join(import.meta.dirname, "../vercel.json"), "utf8")) as {
+      buildCommand: string;
+      outputDirectory: string;
+      functions: { "api/scan.mjs": { maxDuration?: number; runtime?: string } };
+    };
+    expect(config.buildCommand).toBe("node scripts/build.mjs");
+    expect(config.outputDirectory).toBe("public");
+    expect(config.functions["api/scan.mjs"].maxDuration).toBe(20);
+    expect(config.functions["api/scan.mjs"].runtime).toBeUndefined();
+    const entry = readFileSync(join(import.meta.dirname, "../api/scan.mjs"), "utf8");
+    expect(entry).toContain("./scan.bundle.mjs");
   });
 });
 
