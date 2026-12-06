@@ -72,6 +72,8 @@ The default mode is `tunnel`. There is no local CA. Tunnel mode is plain HTTP on
 
 - Every `CONNECT` is decrypted, including an allowlisted host. The proxy completes `CONNECT`, then a TLS handshake with a certificate minted for that hostname and signed by the local CA.
 - ALPN offers `http/1.1` only. A client that requires `h2` fails closed.
+- The leaf and the local CA stay on P-256 (`prime256v1`). Post-quantum certificates are not broadly accepted by clients yet, so the guard does not mint an ML-DSA certificate.
+- When this Node build's OpenSSL accepts the name, the intercept server offers `X25519MLKEM768` first, then `SecP256r1MLKEM768`, then classical `X25519`, `prime256v1`, and `secp384r1`. A client that only offers a classical group can still connect. That list is a key-exchange preference. It is not a post-quantum certificate, and it is not a compliance claim. If the runtime rejects those hybrid names, the server keeps the stack default and does not pretend a hybrid group was offered.
 - The proxy parses the inner HTTP/1.1 request, applies block or strip, then opens its own TLS connection to the origin.
 - Origin verification stays on. The proxy uses the normal trust store, not the local CA, for the origin. A bad origin certificate is an error. It is not a reason to skip the identifier check.
 - The proxy never disables origin certificate checks and never fetches a remote CA.

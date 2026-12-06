@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { UrlRejected } from "@vigil/core";
 import { evaluateCertificateChain, scanUrl, type ParsedCert } from "../src/index.js";
 
 const now = new Date("2026-10-21T00:00:00.000Z");
@@ -147,5 +148,46 @@ describe("scanUrl", () => {
     expect(hidden.report.findings.some((item) => item.id === "WP_FINGERPRINT")).toBe(true);
     expect(hidden.report.findings.some((item) => item.id === "WP_CVE_2026_119977")).toBe(false);
     expect(hidden.report.blockDeploy).toBe(false);
+  });
+
+  it("reports an injected key-exchange observation and still refuses a blocked address", async () => {
+    const fetchImpl: typeof fetch = async () => new Response(html, {
+      status: 200,
+      headers: { "content-security-policy": "default-src 'self'" },
+    });
+    const chain = async () => evaluateCertificateChain(
+      [leaf(), { ...leaf(), subject: "CN=Root", issuer: "CN=Root", selfSigned: true, sanDns: [], spkiSha256: "33".repeat(32) }],
+      { host: "example.com", now, trustedSpki: new Set(["33".repeat(32)]) },
+    );
+    const seen = await scanUrl("https://example.com/", {
+      audience: "visitor",
+      lookup: async () => ["203.0.113.10"],
+      fetchImpl,
+      now,
+      inspectChain: chain,
+      observeKeyExchange: async () => ({
+        status: "hybrid",
+        group: "X25519MLKEM768",
+        source: "probe",
+        note: "A handshake that offered only X25519MLKEM768 completed.",
+      }),
+    });
+    const finding = seen.report.findings.find((item) => item.id === "TLS_PQC_KEY_EXCHANGE");
+    expect(finding?.severity).toBe("informational");
+    expect(finding?.recommendationOnly).toBe(true);
+    expect(finding?.evidence).toContain("X25519MLKEM768");
+    expect(seen.report.blockDeploy).toBe(false);
+    expect(JSON.stringify(finding)).not.toMatch(/\bcompliant\b/i);
+    expect(JSON.stringify(finding)).not.toMatch(/\bcertified\b/i);
+    await expect(scanUrl("https://example.com/", {
+      audience: "visitor",
+      lookup: async () => ["203.0.113.10"],
+      fetchImpl,
+      now,
+      inspectChain: chain,
+      observeKeyExchange: async () => {
+        throw new UrlRejected("Address is not allowed");
+      },
+    })).rejects.toThrow(/not allowed/);
   });
 });

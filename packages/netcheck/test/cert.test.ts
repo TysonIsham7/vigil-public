@@ -96,6 +96,58 @@ describe("certificate chain", () => {
     expect(result.findings.every((finding) => finding.recommendationOnly)).toBe(true);
   });
 
+  it("notes CNSA 2.0 size references without blocking or using a compliance claim", () => {
+    const below = evaluateCertificateChain([cert({ publicKeyBits: 2048 }), root], { host: "example.com", now, trustedSpki: trusted });
+    const note = below.findings.find((finding) => finding.id === "CERT_PQC_READINESS");
+    expect(below.cert.authorized).toBe(true);
+    expect(note?.severity).toBe("low");
+    expect(note?.recommendationOnly).toBe(true);
+    expect(note?.summary).toMatch(/RSA-2048/);
+    expect(note?.summary).toMatch(/RSA-3072/);
+    expect(note?.why).toMatch(/CNSA 2\.0/);
+    expect(note?.why).toMatch(/ML-DSA/);
+    expect(note?.why).toMatch(/ML-KEM/);
+    expect(note?.taxonomy.domain).toBe("network-infrastructure");
+    expect(JSON.stringify(note)).not.toMatch(/\bcompliant\b/i);
+    expect(JSON.stringify(note)).not.toMatch(/\bcertified\b/i);
+
+    const wide = evaluateCertificateChain(
+      [cert({ publicKeyBits: 3072 }), root],
+      { host: "example.com", now, trustedSpki: trusted },
+    );
+    const wideNote = wide.findings.find((finding) => finding.id === "CERT_PQC_READINESS");
+    expect(wideNote?.severity).toBe("informational");
+    expect(wideNote?.summary).toMatch(/at or above/);
+    expect(wide.cert.authorized).toBe(true);
+
+    const p256 = evaluateCertificateChain(
+      [cert({ publicKeyAlgorithm: "ec", publicKeyBits: 256, namedCurve: "prime256v1" }), root],
+      { host: "example.com", now, trustedSpki: trusted },
+    );
+    const curveNote = p256.findings.find((finding) => finding.id === "CERT_PQC_READINESS");
+    expect(curveNote?.severity).toBe("low");
+    expect(curveNote?.summary).toMatch(/P-256/);
+    expect(curveNote?.summary).toMatch(/P-384/);
+    expect(curveNote?.recommendationOnly).toBe(true);
+
+    const p384 = evaluateCertificateChain(
+      [cert({ publicKeyAlgorithm: "ec", publicKeyBits: 384, namedCurve: "secp384r1" }), root],
+      { host: "example.com", now, trustedSpki: trusted },
+    );
+    expect(p384.findings.find((finding) => finding.id === "CERT_PQC_READINESS")?.severity).toBe("informational");
+
+    const anchorOnly = evaluateCertificateChain([root], { host: "example.com", now, trustedSpki: trusted });
+    expect(anchorOnly.findings.some((finding) => finding.id === "CERT_PQC_READINESS")).toBe(false);
+
+    const short = evaluateCertificateChain(
+      [cert({ publicKeyBits: 1024 }), root],
+      { host: "example.com", now, trustedSpki: trusted },
+    );
+    expect(short.findings.some((finding) => finding.id === "CERT_WEAK_KEY" && finding.recommendationOnly)).toBe(true);
+    expect(short.findings.some((finding) => finding.id === "CERT_PQC_READINESS" && finding.recommendationOnly)).toBe(true);
+    expect(short.findings.some((finding) => finding.id === "CERT_PQC_READINESS" && !finding.recommendationOnly)).toBe(false);
+  });
+
   it("loads the pinned Mozilla bundle", () => {
     const anchors = anchorSpkiHashes(readMozillaPem());
     expect(anchors.size).toBeGreaterThan(100);

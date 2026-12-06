@@ -27,6 +27,7 @@ import { formatHuman } from "./format.js";
 import { CHROME_NATIVE_HOST_NAME, installNativeHost, uninstallNativeHost } from "./native-install.js";
 import { startAgentGuard } from "./agent-guard/proxy.js";
 import { formatTrustAudit, runTrustAudit, trustAuditFindings, type TrustAuditReport } from "./trust-audit.js";
+import { formatPqcInventory, loadPqcInventory } from "./pqc-inventory.js";
 
 const execFileAsync = promisify(execFile);
 const VERSION = "2.0.0";
@@ -43,6 +44,7 @@ const COMMANDS = new Set([
   "install-native-host",
   "uninstall-native-host",
   "agent-guard",
+  "pqc-inventory",
 ]);
 
 export interface CliIo {
@@ -95,6 +97,7 @@ const HELP = `vigil ${VERSION}
   vigil uninstall-native-host
   vigil agent-guard [--port 0] [--mode tunnel|intercept] [--identifiers file] [--allowlist file]
                     [--proxy-token token] [--ipv6]
+  vigil pqc-inventory [path] [--json]
 
 check-backend is a passive fingerprint of backend exposure on a site you open as a visitor.
 It reads response headers, one browser-style TLS handshake, TLS 1.0 and TLS 1.1
@@ -141,6 +144,7 @@ Claude Code should be started with those variables. If Node fetch ignores them, 
 Cursor can set http.proxy to the same URL (include the token if the field accepts it), http.proxySupport to override, and http.noProxy to localhost,127.0.0.1,::1. Cursor's HTTPS calls need intercept mode. Intercept mode is a poor fit if the editor trusts only the operating system store.
 Do not install the local CA in the operating system trust store. Process-scoped variables are NODE_EXTRA_CA_CERTS, SSL_CERT_FILE, REQUESTS_CA_BUNDLE, and curl --cacert. A cloud agent needs its own guard and its own identity file. Do not copy a CA key to another machine.
 Allow means a matched identifier may be forwarded after inspection. Allowlist entries are exact hosts. The sample file docs/agent-guard.sample has placeholders only. See docs/AGENT-GUARD.md.
+pqc-inventory reads source text for quantum-vulnerable names (RSA, ECDH, X25519, ECDSA, Ed25519, P-256, DH) and post-quantum names (ML-KEM, Kyber, ML-DSA, Dilithium, SLH-DSA, X-Wing, X25519MLKEM768). It does not run the files. A hybrid name is not also counted as the classical name inside it. X25519Kyber768Draft00 is recorded as a legacy draft. The table and the JSON are a readiness inventory, not a compliance claim. It exits 0 when the inventory finishes.
 Exit 0 when the scan finishes without block_deploy. Exit 2 when block_deploy is set.
 doctor exits 0 even when it reports findings. Exit 1 is a usage, SSRF, or network error.
 `;
@@ -162,6 +166,7 @@ export async function main(argv: string[], io: CliIo = consoleIo(), deps: CliDep
       return 1;
     }
     if (command === "check-backend") return await backendCommand(flags, io, deps);
+    if (command === "pqc-inventory") return pqcInventoryCommand(flags, io, deps);
     if (command === "gate") return await gateCommand(flags, io, deps);
     if (command === "trust-audit" && flags.positionals.length > 1) throw new LimitError("trust-audit takes no path");
     const trustAudit = command === "doctor" || command === "trust-audit" ? await loadTrustAudit(deps) : undefined;
@@ -290,6 +295,14 @@ function uninstallCommand(io: CliIo, deps: CliDeps): number {
     io.stderr(`${error instanceof Error ? error.message : "uninstall failed"}\n`);
     return 1;
   }
+}
+
+function pqcInventoryCommand(flags: Flags, io: CliIo, deps: CliDeps): number {
+  if (flags.positionals.length > 2) throw new LimitError("pqc-inventory takes one path");
+  const target = flags.positionals[1] ?? deps.cwd ?? process.cwd();
+  const report = loadPqcInventory(target);
+  io.stdout(flags.json ? `${JSON.stringify(report, null, 2)}\n` : `${formatPqcInventory(report)}\n`);
+  return 0;
 }
 
 async function gateCommand(flags: Flags, io: CliIo, deps: CliDeps): Promise<number> {

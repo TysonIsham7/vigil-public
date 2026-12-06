@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.11.1",
+  "version": "2026.12.06.1",
   "frameworks": {
     "nistCsf": "2.0",
     "cis": "8.1"
@@ -92,6 +92,8 @@
     "CERT_SELF_SIGNED": { "domain": "network-infrastructure", "nist": "PR.DS", "cis": { "control": 12, "safeguard": "12.1", "safeguardTitle": "Ensure Network Infrastructure is Up-to-Date" } },
     "CERT_SCT_MISSING": { "domain": "threat-intel", "nist": "DE.CM", "cis": { "control": 13 } },
     "CERT_UNAVAILABLE": { "domain": "network-infrastructure", "nist": "DE.CM", "cis": null },
+    "CERT_PQC_READINESS": { "domain": "network-infrastructure", "nist": "PR.DS", "cis": { "control": 3, "safeguard": "3.10", "safeguardTitle": "Encrypt Sensitive Data in Transit" } },
+    "TLS_PQC_KEY_EXCHANGE": { "domain": "network-infrastructure", "nist": "PR.DS", "cis": { "control": 3, "safeguard": "3.10", "safeguardTitle": "Encrypt Sensitive Data in Transit" } },
     "DOMAIN_LOOKALIKE": { "domain": "threat-intel", "nist": "DE.CM", "cis": { "control": 9, "safeguard": "9.2", "safeguardTitle": "Use DNS Filtering Services" } },
     "DOMAIN_SIMILAR": { "domain": "threat-intel", "nist": "DE.CM", "cis": { "control": 9, "safeguard": "9.2", "safeguardTitle": "Use DNS Filtering Services" } },
     "DOMAIN_NEW": { "domain": "network-infrastructure", "nist": "DE.CM", "cis": { "control": 9, "safeguard": "9.2", "safeguardTitle": "Use DNS Filtering Services" } },

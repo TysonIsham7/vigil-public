@@ -110,6 +110,8 @@ describe("navigation gate", () => {
     }
     expect(after([signal({ id: "CERT_EXPIRING" })]).intercept).toBe(false);
     expect(after([signal({ id: "CERT_SHA1" })]).intercept).toBe(false);
+    expect(after([signal({ id: "CERT_PQC_READINESS", severity: "low" })]).intercept).toBe(false);
+    expect(after([signal({ id: "TLS_PQC_KEY_EXCHANGE", severity: "informational" })]).intercept).toBe(false);
   });
 
   it("holds lookalike and new-domain signals and leaves weak host patterns in the popup", () => {
