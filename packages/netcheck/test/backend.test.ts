@@ -369,8 +369,12 @@ describe("check-backend", () => {
     expect(calls.every((call) => call.ua === "vigil/2.0" && (call.accept ?? "").includes("text/html"))).toBe(true);
     expect(calls.every((call) => call.size < 500)).toBe(true);
     expect(report.blockDeploy).toBe(false);
-    expect(report.verdict).toBe("allow");
-    expect(report.findings).toEqual([]);
+    const pqc = report.findings.find((finding) => finding.id === "CERT_PQC_READINESS");
+    expect(pqc?.severity).toBe("low");
+    expect(pqc?.recommendationOnly).toBe(true);
+    expect(pqc?.summary).toMatch(/CNSA 2\.0/);
+    expect(report.verdict).toBe("warn");
+    expect(report.findings.map((finding) => finding.id)).toEqual(["CERT_PQC_READINESS"]);
     expect(report.summary.byDomain).toHaveLength(11);
     expect(report.tls?.cipher).toBe("TLS_AES_128_GCM_SHA256");
   });

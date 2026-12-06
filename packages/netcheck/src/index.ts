@@ -17,9 +17,11 @@ export type {
 } from "./backend.js";
 export {
   connectCertificateChain,
+  connectPeer,
   countEmbeddedScts,
   evaluateCertificateChain,
   hostnameMatches,
+  namedGroupFromSocket,
   parseCertificate,
   signatureAlgorithmName,
   LEGACY_PROTOCOL_CIPHERS,
@@ -27,7 +29,26 @@ export {
   probeLegacyProtocols,
   unavailableCertificate,
 } from "./cert.js";
-export type { ChainEvaluation, ChainOptions, ParsedCert, SctPresence } from "./cert.js";
+export type { ChainEvaluation, ChainOptions, ParsedCert, PeerObservation, SctPresence } from "./cert.js";
+export {
+  CLASSICAL_FALLBACK_GROUPS,
+  HYBRID_GROUP_NAMES,
+  LEGACY_DRAFT_GROUP_NAMES,
+  classifyGroup,
+  concludeKeyExchange,
+  groupFromOpenSslText,
+  groupsForOffer,
+  keyExchangeFinding,
+  normalizeGroupName,
+  observePqcKeyExchange,
+  opensslSupportsHybridGroups,
+  runtimeSupportsGroup,
+  supportedHybridGroups,
+  urlScanGroups,
+} from "./pqc.js";
+export type { GroupProbeResult, ObserveKeyExchangeOptions, PqcGroupClass, PqcKeyExchangeObservation } from "./pqc.js";
+export { inventoryPqc } from "./pqc-inventory.js";
+export type { PqcInventory, PqcInventoryEntry, PqcInventoryFamily } from "./pqc-inventory.js";
 export {
   dependencyFindings,
   gateDependencyReport,

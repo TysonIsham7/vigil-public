@@ -93,12 +93,12 @@ The handshake also reuses the existing certificate rules when they match:
 |---|---|
 | `CERT_EXPIRED`, `CERT_EXPIRING` | Operational Resilience |
 | `CERT_DISTRUSTED_CA`, `CERT_SCT_MISSING` | Threat Intel/Detection/Response |
-| `CERT_HOSTNAME_MISMATCH`, `CERT_WEAK_KEY`, `CERT_SHA1`, `CERT_SELF_SIGNED`, `CERT_UNAVAILABLE` | Network & Infrastructure |
+| `CERT_HOSTNAME_MISMATCH`, `CERT_WEAK_KEY`, `CERT_SHA1`, `CERT_SELF_SIGNED`, `CERT_UNAVAILABLE`, `CERT_PQC_READINESS` | Network & Infrastructure |
 | `FETCH_TRUNCATED` | GRC |
 
 Identity & Access, Endpoint & Device, Human Factors, and Emerging Tech stay at zero for this command. Cookie names are a software fingerprint, so they are Application & Software. Cookie flag checks already live on `check-url`. Endpoint findings are about this machine. Human Factors is a lure aimed at a person. Emerging Tech is the LiteLLM pin. The report still lists all eleven domains.
 
-A fingerprint is `recommendationOnly`, so it does not set `block_deploy`. An existing critical certificate failure still can, because those rules are not recommendations.
+A fingerprint is `recommendationOnly`, so it does not set `block_deploy`. `CERT_PQC_READINESS` is also `recommendationOnly`. A key below the CNSA 2.0 classical size reference is severity low, so the verdict can be warn, and it still does not set `block_deploy`. An existing critical certificate failure still can, because those rules are not recommendations.
 
 ## Exit codes
 

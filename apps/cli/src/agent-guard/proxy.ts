@@ -4,7 +4,7 @@ import { connect as netConnect, createServer, type Server, type Socket } from "n
 import { dirname, join } from "node:path";
 import { connect as tlsConnect, createSecureContext, TLSSocket } from "node:tls";
 import { isBlockedHostname, isBlockedIp, isIpLiteral } from "@vigil/core";
-import { systemLookup } from "@vigil/netcheck";
+import { groupsForOffer, systemLookup } from "@vigil/netcheck";
 import { loadOrCreateCa, mintLeaf, type LocalCa } from "./cert.js";
 import { assertPrivateMode, readIdentityFile, type Identity } from "./identity.js";
 import { DecisionLog, type LogEntry } from "./log.js";
@@ -343,11 +343,33 @@ async function handleConnect(input: {
   }
 }
 
+/**
+ * Intercept certificates stay P-256. Clients still rarely accept a post-quantum leaf.
+ * When this OpenSSL build accepts a hybrid name, offer it first and keep classical groups.
+ * The list is a key-exchange preference, not a post-quantum certificate.
+ */
+export const AGENT_GUARD_GROUP_CANDIDATES = [
+  "X25519MLKEM768",
+  "SecP256r1MLKEM768",
+  "X25519",
+  "prime256v1",
+  "secp384r1",
+] as const;
+
+export function agentGuardEcdhCurve(): string | undefined {
+  return groupsForOffer(AGENT_GUARD_GROUP_CANDIDATES);
+}
+
 function acceptTls(socket: Socket, pending: Buffer, certPem: string, keyPem: string): Promise<TLSSocket | null> {
   if (pending.length > 0) socket.unshift(pending);
+  const ecdhCurve = agentGuardEcdhCurve();
   const tlsSocket = new TLSSocket(socket, {
     isServer: true,
-    secureContext: createSecureContext({ key: keyPem, cert: certPem }),
+    secureContext: createSecureContext({
+      key: keyPem,
+      cert: certPem,
+      ...(ecdhCurve ? { ecdhCurve } : {}),
+    }),
     ALPNProtocols: ["http/1.1"],
   });
   return new Promise((resolve) => {

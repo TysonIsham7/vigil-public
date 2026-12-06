@@ -26,6 +26,7 @@ The Chrome extension and the command-line helper run today. The macOS Safari con
 - A page that discloses a PHP version below 8.2.35, 8.3.36, 8.4.27, or 8.5.12. The owner's scan blocks. A visitor scan warns. The finding says to upgrade PHP. CISA added CVE-2026-109618 and CVE-2026-109619 to the Known Exploited Vulnerabilities catalog on 26 October 2026. `session.upload_progress.enabled=0` is only a partial mitigation for CVE-2026-109619. A disclosed version at or above those releases still gets an informational note for CVE-2026-115560, which has no patched release yet. That note does not block a deploy or hold a page. `vigil check-url` and the popup also classify `X-Powered-By` and `Server` as PHP2Shell `exposed`, `patched`, `hidden`, or `not-PHP`. Those floors, and the rule that 8.1 and older are end of life, live in `packages/intel/advisories/php-cve-2026-109618.json`. A hidden version is not called patched. The class uses headers the check already has.
 - An exact LiteLLM 1.107.0 pin in a lockfile or Dockerfile.
 - In the Chrome extension: a page writing a shell or Run-dialog command to the clipboard, a checksum-valid 12, 15, 18, 21, or 24 word BIP39 recovery phrase before it is entered, and a risky EIP-1193 request before the wallet sees it. That is `eth_sign`, an unlimited `approve`, `setApprovalForAll(true)`, Permit or Permit2 typed data, or a spender not already allowed on that page. Each guard can be turned off in the popup. None of them phone home, and the recovery phrase is not stored or logged.
+- On an https URL, the negotiated key-exchange group when this runtime can see it, and a certificate note against the CNSA 2.0 classical size references. See [Post-quantum readiness](#post-quantum-readiness).
 - On `vigil doctor`: a local Node below 22.23.4, 24.22.1, or 26.12.1 on that release line, an affected curl or Go, a local nginx below 1.31.7 on the mainline or 1.30.6 on the 1.30 line, pip older than 26.2.2, uv older than 0.13.4, a local Python below 3.15.2, 3.14.10, 3.13.18, 3.12.16, or 3.11.18 on that line (and Python 3.10 or older), a local kernel in the PwnEscape range or the CVE-2026-46300 range, and a trust store that still contains a distrusted eMudhra key. A Node finding names CVE-2026-111497, which CISA added to the Known Exploited Vulnerabilities catalog on 27 October 2026. A Python tag with no patch on 3.11 through 3.15 is left alone. Python 3.16 and newer are not compared with 3.16.0. Doctor also runs `vigil trust-audit`. Doctor does not block a deploy.
 - A page that addresses an agent and asks for identity, a credential, or a behavior change (`AGENT_DIRECTED_REQUEST` on `vigil check-url` and an owner URL scan). The finding is a warning. It does not block a deploy and it does not hold the page. The separate `vigil agent-guard` proxy is what watches bytes a configured client actually sends.
 
@@ -55,7 +56,7 @@ A page and a certificate also do not show the host kernel behind a site. `KERNEL
 | `packages/core` | Rules, report schema 2.0, SSRF policy, taxonomy |
 | `packages/intel` | Distrusted CAs, brand and homoglyph tables, advisory JSON |
 | `packages/netcheck` | Pinned Mozilla TLS, RDAP age, OSV, URL composition |
-| `apps/cli` | `vigil scan`, `gate`, `check-url`, `check-backend`, `deps`, `doctor`, `trust-audit`, `serve`, `native-host`, `agent-guard` |
+| `apps/cli` | `vigil scan`, `gate`, `check-url`, `check-backend`, `deps`, `doctor`, `trust-audit`, `serve`, `native-host`, `agent-guard`, `pqc-inventory` |
 | `apps/extension` | Chrome MV3 extension. High Security Mode holds unknown sites. Not a store release. |
 | `apps/safari` | macOS and iOS container for the same extension. Placeholder team id. Not an App Store release. |
 | `apps/demo` | Static page and one Node function that runs the sample scan in a browser. See `apps/demo/README.md`. |
@@ -86,6 +87,7 @@ vigil native-host
 vigil install-native-host --extension-id <id>
 vigil uninstall-native-host
 vigil agent-guard [--port 0] [--mode tunnel|intercept]
+vigil pqc-inventory [path]
 ```
 
 `vigil gate` reads an npm package without installing it. It follows the bin and main graph, including `dist`, and it reads registry lifecycle scripts. It does not run npm, npx, or those scripts. A registry tarball is checked against its integrity hash before it is unpacked. Exit 2 means do not install: install behavior, an unread graph file, a computed import, or the gate file budget. Exit 1 is usage, network, or a hash mismatch. `scan` is unchanged and still skips `dist`.
@@ -94,7 +96,19 @@ vigil agent-guard [--port 0] [--mode tunnel|intercept]
 
 `trust-audit` asks whether the tools on this machine still trust the compromised eMudhra intermediate chains. The host list and root fingerprints live in `apps/cli/src/trust-incidents.json`, so a later CA incident is a data change. It probes Node's own TLS, and curl, git (`ls-remote`), and python3 urllib when those programs are on `PATH`. On macOS it also probes nscurl and reads `security dump-trust-settings` for the user and admin domains. A TLS error is `blocked`. A completed handshake is `exposed`. A timeout is `unknown`. It does not mean the tool rejected the chain. The command prints remediation for each exposed tool: update ca-certificates, certifi, Go, or Node, or on macOS mark the root Never Trust with `security add-trusted-cert -r deny -k ~/Library/Keychains/login.keychain-db <pem>`. It only prints that command. It does not change trust settings, shell profiles, or system files. Probes stop at the TLS handshake or an HTTP HEAD. curl ignores its config file. git uses ls-remote with prompts, askpass, and user git config disabled, and it does not push. `doctor` runs the same audit. `trust-audit` exits 0 when the audit finishes.
 
-Exit 0 means the command finished and `block_deploy` is false. Exit 2 means `block_deploy`. Exit 1 is usage, SSRF, or a network failure. A critical finding blocks only when `recommendationOnly` is false.
+Exit 0 means the command finished and `block_deploy` is false. Exit 2 means `block_deploy`. Exit 1 is usage, SSRF, or a network failure. A critical finding blocks only when `recommendationOnly` is false. `pqc-inventory` exits 0 when the inventory finishes.
+
+## Post-quantum readiness
+
+This is a readiness report, not a compliance claim. Vigil reports groups and key sizes it could read. CNSA 2.0 is the reference for the classical sizes (RSA-3072 and ECC P-384) and for the post-quantum algorithms it names (ML-DSA for signatures, ML-KEM for key establishment).
+
+`vigil check-url` and `vigil scan` of an https URL do one handshake that offers a hybrid group first when this Node build can (`X25519MLKEM768`, then `SecP256r1MLKEM768`, then classical `X25519`, `prime256v1`, and `secp384r1`). The finding `TLS_PQC_KEY_EXCHANGE` records the group Node's `getEphemeralKeyInfo` named. A hybrid group often completes with no name. Vigil then tries a handshake that offers one hybrid group at a time. If that handshake completes, the offered group is the one that was negotiated. `X25519Kyber768Draft00` is reported as a legacy draft when a stack still names it. If the name is still missing, and the `openssl` on `PATH` is 3.5 or newer, Vigil reads that client's group line. The extra sockets use the same address check as the rest of Vigil: private, loopback, and metadata targets are refused before the dial. When none of those paths names a group, the result is `unknown`. Vigil does not guess. The check does not see HTTP/3.
+
+`CERT_PQC_READINESS` is added when a certificate in the chain is not a pinned trust anchor. RSA below 3072 bits, and an elliptic curve below P-384, is severity low. A larger classical key is informational. Both are `recommendationOnly`, so they do not set `block_deploy`. A low finding can still make the verdict warn. An existing rule that already blocks, such as an expired or distrusted certificate, is unchanged.
+
+`vigil pqc-inventory [path]` reads JavaScript, TypeScript, Swift, Go, Python, and Rust source. It skips dependency directories and generated `*.bundle.js` files. It lists quantum-vulnerable names (RSA, ECDH, X25519, ECDSA, Ed25519, P-256 and the other NIST curves it knows, DH) and post-quantum names (ML-KEM, Kyber, ML-DSA, Dilithium, SLH-DSA, X-Wing, and the hybrid groups above). Output is a table, or JSON with `--json`. It does not execute the files. A hybrid token is not also counted as the classical name inside it. Names in tests and in this scanner's own lists are included, because they are text in the tree.
+
+`vigil agent-guard` still mints P-256 certificates. Clients do not broadly accept ML-DSA certificates yet. In intercept mode, when this runtime accepts the hybrid names, the TLS server offers `X25519MLKEM768` first and keeps classical groups as fallback. That is a key-exchange preference, not a post-quantum certificate. Running `vigil pqc-inventory` on this repository reports the P-256 key generation and that hybrid group list.
 
 ## Agent guard
 

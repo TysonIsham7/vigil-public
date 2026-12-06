@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, X509Certificate } from "node:crypto";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { connect as netConnect, createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ import { DecisionLog } from "../src/agent-guard/log.js";
 import { parseIdentity } from "../src/agent-guard/identity.js";
 import { DEFAULT_BODY_CAP, DEFAULT_ROTATE_BYTES } from "../src/agent-guard/policy.js";
 import {
+  agentGuardEcdhCurve,
   assertLoopbackBind,
   defaultDial,
   defaultGuardLookup,
@@ -593,6 +594,24 @@ describe("agent-guard", () => {
     expect(help).toContain("not the outbound guard");
     expect(help).toContain("does not open a CONNECT tunnel without inspection");
     expect(help).toContain("docs/AGENT-GUARD.md");
+    expect(help).toContain("pqc-inventory");
+    expect(help).toContain("not a compliance claim");
+  });
+
+  it("keeps P-256 certificates and offers a hybrid group when the runtime can", async () => {
+    const ca = createCa("Vigil agent-guard CA");
+    const leaf = mintLeaf(ca, "example.invalid");
+    expect(new X509Certificate(ca.certPem).publicKey.asymmetricKeyDetails?.namedCurve).toBe("prime256v1");
+    expect(new X509Certificate(leaf.certPem).publicKey.asymmetricKeyDetails?.namedCurve).toBe("prime256v1");
+    const curve = agentGuardEcdhCurve();
+    if (!curve?.split(":").includes("X25519MLKEM768")) {
+      expect(curve ?? "").not.toContain("X25519MLKEM768");
+      return;
+    }
+    expect(curve.startsWith("X25519MLKEM768:")).toBe(true);
+    expect(curve.split(":")).toEqual(expect.arrayContaining(["X25519", "prime256v1"]));
+    await expect(groupHandshake(leaf.certPem, leaf.keyPem, curve, "X25519MLKEM768")).resolves.toBe(true);
+    await expect(groupHandshake(leaf.certPem, leaf.keyPem, curve, "X25519")).resolves.toBe(true);
   });
 });
 
@@ -710,6 +729,48 @@ function tcpOrigin(): Promise<{ port: number; requests: string[]; close: () => P
         requests,
         close: () => new Promise((done) => server.close(() => done())),
       });
+    });
+  });
+}
+
+function groupHandshake(cert: string, key: string, serverGroups: string, clientGroups: string): Promise<boolean> {
+  const server = tlsServer({ cert, key, ecdhCurve: serverGroups }, (socket) => {
+    socket.end();
+  });
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      server.close(() => resolve(ok));
+    };
+    server.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      const client = tlsConnect({
+        host: "127.0.0.1",
+        port,
+        servername: "example.invalid",
+        rejectUnauthorized: false,
+        ecdhCurve: clientGroups,
+      });
+      client.once("secureConnect", () => {
+        client.destroy();
+        finish(true);
+      });
+      client.once("error", () => {
+        client.destroy();
+        finish(false);
+      });
+      setTimeout(() => {
+        client.destroy();
+        finish(false);
+      }, 3_000);
     });
   });
 }

@@ -10,6 +10,7 @@ export interface LocalCa {
 }
 
 export function createCa(commonName: string): LocalCa {
+  // P-256. Clients still rarely accept a post-quantum certificate.
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const certPem = certificatePem({
     publicKey,

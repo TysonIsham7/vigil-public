@@ -24,6 +24,8 @@ export interface ParsedCert {
   signatureAlgorithm: string;
   publicKeyAlgorithm: "rsa" | "ec" | "other";
   publicKeyBits: number;
+  /** OpenSSL curve name when the key is EC. Empty when the stack did not report one. */
+  namedCurve?: string;
   selfSigned: boolean;
   sct: SctPresence;
 }
@@ -100,6 +102,7 @@ export function parseCertificate(material: string | Buffer | Uint8Array): Parsed
     signatureAlgorithm: signatureAlgorithmName(raw),
     publicKeyAlgorithm: keyAlgorithm(cert.publicKey),
     publicKeyBits: keyBits(cert.publicKey),
+    namedCurve: curveName(cert.publicKey),
     selfSigned: cert.subject === cert.issuer,
     sct: countEmbeddedScts(raw),
   };
@@ -226,6 +229,8 @@ export function evaluateCertificateChain(chain: ParsedCert[], options: ChainOpti
       evidence: chain.filter((cert) => SHA1_NAMES.has(cert.signatureAlgorithm)).map((cert) => cert.signatureAlgorithm).join(", "),
     }));
   }
+  const pqc = pqcReadinessFinding(chain, options.trustedSpki);
+  if (pqc) findings.push(pqc);
   if (leaf.sct.count === 0) {
     findings.push(netFinding({
       id: "CERT_SCT_MISSING",
@@ -320,35 +325,42 @@ export async function connectCertificateChain(
   timeoutMs = 10_000,
   lookup?: AddressLookup,
 ): Promise<ParsedCert[]> {
+  const peer = await connectPeer(host, port, caPem, timeoutMs, lookup);
+  return peer.certs;
+}
+
+export interface PeerObservation {
+  certs: ParsedCert[];
+  namedGroup: string | null;
+  protocol: string;
+}
+
+/** One pinned handshake. `ecdhCurve` is omitted when the caller has no group list. */
+export async function connectPeer(
+  host: string,
+  port: number,
+  caPem: string,
+  timeoutMs = 10_000,
+  lookup?: AddressLookup,
+  ecdhCurve?: string,
+): Promise<PeerObservation> {
   const pinned = await pinAddress(host, lookup ?? systemLookup);
-  const servername = isIpLiteral(host) ? undefined : host;
-  const peer = await new Promise<tls.PeerCertificate>((resolve, reject) => {
-    const socket = tls.connect({
-      host: pinned.address,
-      port,
-      servername,
-      ca: caPem,
-      rejectUnauthorized: false,
-      ALPNProtocols: ["http/1.1"],
-      lookup: pinnedLookup(pinned) as tls.ConnectionOptions["lookup"],
-    }, () => {
-      try {
-        const certificate = socket.getPeerCertificate(true);
-        socket.end();
-        if (!certificate.raw) reject(new Error("TLS peer did not present a certificate"));
-        else resolve(certificate);
-      } catch (error) {
-        socket.destroy();
-        reject(error instanceof Error ? error : new Error("TLS inspection failed"));
-      }
-    });
-    socket.setTimeout(timeoutMs, () => {
-      socket.destroy();
-      reject(new Error("TLS connection timed out"));
-    });
-    socket.on("error", (error) => reject(error));
+  const result = await openHandshake(pinned, host, port, timeoutMs, {
+    ca: caPem,
+    alpn: ["http/1.1"],
+    ...(ecdhCurve ? { ecdhCurve } : {}),
   });
-  return walkPeer(peer);
+  return { certs: walkPeer(result.peer), namedGroup: result.namedGroup, protocol: result.protocol };
+}
+
+/** Group name from getEphemeralKeyInfo. Empty and missing names stay null. */
+export function namedGroupFromSocket(socket: tls.TLSSocket): string | null {
+  const info = socket.getEphemeralKeyInfo();
+  if (!info || typeof info !== "object") return null;
+  const record = info as { name?: unknown; group?: unknown };
+  if (typeof record.name === "string" && record.name.trim()) return record.name.trim();
+  if (typeof record.group === "string" && record.group.trim()) return record.group.trim();
+  return null;
 }
 
 export interface TlsHandshakeObservation {
@@ -451,8 +463,9 @@ function openHandshake(
     maxVersion?: tls.SecureVersion;
     ciphers?: string;
     alpn?: string[];
+    ecdhCurve?: string;
   },
-): Promise<{ protocol: string; cipher: string; peer: tls.PeerCertificate }> {
+): Promise<{ protocol: string; cipher: string; peer: tls.PeerCertificate; namedGroup: string | null }> {
   const servername = isIpLiteral(host) ? undefined : host;
   return new Promise((resolve, reject) => {
     const socket = tls.connect({
@@ -465,17 +478,19 @@ function openHandshake(
       ...(options.minVersion ? { minVersion: options.minVersion } : {}),
       ...(options.maxVersion ? { maxVersion: options.maxVersion } : {}),
       ...(options.ciphers ? { ciphers: options.ciphers } : {}),
+      ...(options.ecdhCurve ? { ecdhCurve: options.ecdhCurve } : {}),
       lookup: pinnedLookup(pinned) as tls.ConnectionOptions["lookup"],
     }, () => {
       try {
         const protocol = socket.getProtocol() ?? "";
         const selected = socket.getCipher();
+        const namedGroup = namedGroupFromSocket(socket);
         const certificate = socket.getPeerCertificate(true);
         socket.end();
         const cipher = selected.standardName || selected.name;
         if (!protocol || !cipher) reject(new Error("TLS handshake did not complete"));
         else if (!certificate.raw) reject(new Error("TLS peer did not present a certificate"));
-        else resolve({ protocol, cipher, peer: certificate });
+        else resolve({ protocol, cipher, peer: certificate, namedGroup });
       } catch (error) {
         socket.destroy();
         reject(error instanceof Error ? error : new Error("TLS inspection failed"));
@@ -526,11 +541,113 @@ function dnsMatches(host: string, pattern: string): boolean {
   return host === pattern;
 }
 
+const CNSA_RSA_BITS = 3072;
+
+function pqcReadinessFinding(chain: ParsedCert[], trusted: ReadonlySet<string>): Finding | null {
+  const subjectCerts = chain.filter((cert) => !trusted.has(cert.spkiSha256));
+  if (subjectCerts.length === 0) return null;
+  const rows = subjectCerts.map(describePqcKey);
+  const below = rows.some((row) => row.below);
+  return netFinding({
+    id: "CERT_PQC_READINESS",
+    severity: below ? "low" : "informational",
+    confidence: rows.every((row) => row.known) ? "high" : "medium",
+    title: below
+      ? "Certificate key is below the CNSA 2.0 classical size reference"
+      : "Certificate uses a classical public key",
+    summary: `${rows.map((row) => row.sentence).join(" ")} CNSA 2.0 names ML-DSA for signatures and ML-KEM for key establishment. This is a readiness note, not a compliance claim.`,
+    why: "NSA CNSA 2.0 names RSA-3072 and ECC P-384 as classical size references during the transition, and ML-DSA and ML-KEM as the post-quantum algorithms. Vigil reports the key it could read.",
+    remediation: [
+      "Plan for ML-DSA certificates and ML-KEM key establishment. RSA-3072 and P-384 are classical size references in CNSA 2.0, not post-quantum algorithms.",
+    ],
+    recommendationOnly: true,
+    category: "certificate",
+    evidence: rows.map((row) => row.evidence).join(", "),
+  });
+}
+
+function describePqcKey(cert: ParsedCert): { below: boolean; known: boolean; evidence: string; sentence: string } {
+  const curve = (cert.namedCurve ?? "").trim();
+  if (cert.publicKeyAlgorithm === "rsa") {
+    if (cert.publicKeyBits <= 0) {
+      return {
+        below: false,
+        known: false,
+        evidence: "rsa-unknown",
+        sentence: "An RSA key was observed and its size was not read.",
+      };
+    }
+    const below = cert.publicKeyBits < CNSA_RSA_BITS;
+    return {
+      below,
+      known: true,
+      evidence: `rsa-${cert.publicKeyBits}`,
+      sentence: below
+        ? `RSA-${cert.publicKeyBits} is below the CNSA 2.0 classical size reference of RSA-3072.`
+        : `RSA-${cert.publicKeyBits} is at or above the CNSA 2.0 classical size reference of RSA-3072.`,
+    };
+  }
+  if (cert.publicKeyAlgorithm === "ec") {
+    const klass = ecReference(curve, cert.publicKeyBits);
+    const label = ecLabel(curve, cert.publicKeyBits);
+    const evidence = curve ? `ec-${curve}` : cert.publicKeyBits > 0 ? `ec-${cert.publicKeyBits}` : "ec-unknown";
+    if (klass === "unknown") {
+      return {
+        below: false,
+        known: false,
+        evidence,
+        sentence: "An elliptic-curve key was observed and its curve was not read.",
+      };
+    }
+    return {
+      below: klass === "below",
+      known: true,
+      evidence,
+      sentence: klass === "below"
+        ? `${label} is below the CNSA 2.0 classical ECC reference of P-384.`
+        : `${label} is at or above the CNSA 2.0 classical ECC reference of P-384.`,
+    };
+  }
+  return {
+    below: false,
+    known: false,
+    evidence: `${cert.publicKeyAlgorithm}-unknown`,
+    sentence: "The key type was not RSA or a NIST elliptic curve this check recognizes. No ML-DSA key was identified.",
+  };
+}
+
+function ecReference(curve: string, bits: number): "below" | "meets" | "unknown" {
+  const name = curve.toLowerCase().replace(/[_-]/g, "");
+  if (["secp384r1", "p384", "secp521r1", "p521"].includes(name)) return "meets";
+  if (["prime256v1", "secp256r1", "p256", "secp256k1", "secp224r1", "p224", "secp192r1", "p192"].includes(name)) return "below";
+  if (!name && bits >= 384) return "meets";
+  if (!name && bits > 0) return "below";
+  if (name && bits >= 384) return "meets";
+  if (name && bits > 0 && bits < 384) return "below";
+  return "unknown";
+}
+
+function ecLabel(curve: string, bits: number): string {
+  const name = curve.toLowerCase().replace(/[_-]/g, "");
+  if (name === "secp384r1" || name === "p384") return "P-384";
+  if (name === "secp521r1" || name === "p521") return "P-521";
+  if (name === "prime256v1" || name === "secp256r1" || name === "p256") return "P-256";
+  if (curve && bits > 0) return `${curve} (${bits}-bit)`;
+  if (bits > 0) return `a ${bits}-bit elliptic curve`;
+  return "an elliptic curve";
+}
+
 function isWeak(cert: ParsedCert): boolean {
   if (cert.publicKeyBits <= 0) return false;
   if (cert.publicKeyAlgorithm === "rsa") return cert.publicKeyBits < 2048;
   if (cert.publicKeyAlgorithm === "ec") return cert.publicKeyBits < 224;
   return false;
+}
+
+function curveName(key: KeyObject): string {
+  const details = key.asymmetricKeyDetails;
+  if (details && "namedCurve" in details && details.namedCurve) return details.namedCurve;
+  return "";
 }
 
 function keyAlgorithm(key: KeyObject): ParsedCert["publicKeyAlgorithm"] {

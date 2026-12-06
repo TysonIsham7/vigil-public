@@ -31,11 +31,12 @@ import {
 import { anchorSpkiHashes, readMozillaPem } from "./bundle.js";
 import { sharedHostFinding } from "./doctor.js";
 import {
-  connectCertificateChain,
+  connectPeer,
   evaluateCertificateChain,
   unavailableCertificate,
   type ChainEvaluation,
 } from "./cert.js";
+import { keyExchangeFinding, observePqcKeyExchange, urlScanGroups, type PqcKeyExchangeObservation } from "./pqc.js";
 import type { AddressLookup } from "./fetch.js";
 import { safeFetch } from "./fetch.js";
 import { agentPageFindings, redactInstructionHeaders } from "./agent-page.js";
@@ -50,6 +51,7 @@ export interface ScanUrlOptions {
   lookup?: AddressLookup;
   fetchImpl?: typeof fetch;
   inspectChain?: (host: string, port: number) => Promise<ChainEvaluation>;
+  observeKeyExchange?: (host: string, port: number) => Promise<PqcKeyExchangeObservation>;
   now?: Date;
   prompt?: string;
   apiKey?: string;
@@ -144,7 +146,10 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
   }
 
   const extra: Finding[] = [...headerResult.findings];
-  if (certResult) extra.push(...certResult.findings, ...tlsRecommendation({ scheme: finalUrl.protocol, authorized: certResult.cert.authorized, ...(certResult.cert.error ? { error: certResult.cert.error } : {}) }));
+  if (certResult) {
+    extra.push(...certResult.evaluation.findings, ...tlsRecommendation({ scheme: finalUrl.protocol, authorized: certResult.evaluation.cert.authorized, ...(certResult.evaluation.cert.error ? { error: certResult.evaluation.cert.error } : {}) }));
+    if (certResult.keyExchange) extra.push(keyExchangeFinding(certResult.keyExchange));
+  }
   else extra.push(...tlsRecommendation({ scheme: finalUrl.protocol, authorized: null }));
   for (const signal of assessment.signals) {
     extra.push(netFinding({
@@ -275,7 +280,7 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
 
   const filtered = dropCspMissing(extra, page.headers);
   const checks: ReportChecks = {
-    cert: certResult?.cert ?? null,
+    cert: certResult?.evaluation.cert ?? null,
     domain: {
       host: assessment.host,
       registrableDomain: assessment.registrableDomain,
@@ -369,10 +374,10 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
     ...(certResult
       ? {
           tls: {
-            authorized: certResult.cert.authorized,
-            ...(certResult.cert.issuer ? { issuer: certResult.cert.issuer } : {}),
-            daysRemaining: certResult.cert.daysRemaining ?? null,
-            ...(certResult.cert.error ? { error: certResult.cert.error } : {}),
+            authorized: certResult.evaluation.cert.authorized,
+            ...(certResult.evaluation.cert.issuer ? { issuer: certResult.evaluation.cert.issuer } : {}),
+            daysRemaining: certResult.evaluation.cert.daysRemaining ?? null,
+            ...(certResult.evaluation.cert.error ? { error: certResult.evaluation.cert.error } : {}),
           },
         }
       : {}),
@@ -381,17 +386,37 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
   return result;
 }
 
-async function loadCert(url: URL, options: ScanUrlOptions, now: Date): Promise<ChainEvaluation> {
+async function loadCert(
+  url: URL,
+  options: ScanUrlOptions,
+  now: Date,
+): Promise<{ evaluation: ChainEvaluation; keyExchange: PqcKeyExchangeObservation | null }> {
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const port = url.port ? Number(url.port) : 443;
   try {
-    if (options.inspectChain) return await options.inspectChain(host, port);
+    if (options.inspectChain) {
+      const evaluation = await options.inspectChain(host, port);
+      const keyExchange = options.observeKeyExchange ? await options.observeKeyExchange(host, port) : null;
+      return { evaluation, keyExchange };
+    }
     const pem = readMozillaPem();
-    const chain = await connectCertificateChain(host, port, pem, 10_000, options.lookup);
-    return evaluateCertificateChain(chain, { host, now, trustedSpki: anchorSpkiHashes(pem) });
+    const groups = urlScanGroups();
+    const peer = await connectPeer(host, port, pem, 10_000, options.lookup, groups);
+    const evaluation = evaluateCertificateChain(peer.certs, { host, now, trustedSpki: anchorSpkiHashes(pem) });
+    const keyExchange = options.observeKeyExchange
+      ? await options.observeKeyExchange(host, port)
+      : await observePqcKeyExchange(host, port, {
+          ...(options.lookup ? { lookup: options.lookup } : {}),
+          primary: { namedGroup: peer.namedGroup },
+          timeoutMs: 5_000,
+        });
+    return { evaluation, keyExchange };
   } catch (error) {
     if (error instanceof UrlRejected) throw error;
-    return unavailableCertificate(host, error instanceof Error ? error.message : "Certificate inspection failed");
+    return {
+      evaluation: unavailableCertificate(host, error instanceof Error ? error.message : "Certificate inspection failed"),
+      keyExchange: null,
+    };
   }
 }
 
