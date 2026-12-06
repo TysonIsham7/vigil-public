@@ -1,0 +1,4 @@
+api/scan.bundle.mjs
+certs/
+fixtures/
+.vercel/
