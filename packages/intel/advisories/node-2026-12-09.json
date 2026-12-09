@@ -1,0 +1,39 @@
+{
+  "id": "NODE-2026-12-09",
+  "published": "2026-12-09",
+  "component": "node",
+  "cves": [
+    "CVE-2026-143941",
+    "CVE-2026-143942",
+    "CVE-2026-143943",
+    "CVE-2026-143948",
+    "CVE-2026-143884",
+    "CVE-2026-143936",
+    "CVE-2026-144275",
+    "CVE-2026-143937",
+    "CVE-2026-143938",
+    "CVE-2026-143940",
+    "CVE-2026-143946",
+    "CVE-2026-144276",
+    "CVE-2026-144277",
+    "CVE-2026-143947",
+    "CVE-2026-143949",
+    "CVE-2026-144283",
+    "CVE-2026-123873"
+  ],
+  "summary": "Node.js 22.24.0, 24.24.0, and 26.15.0 are the 9 December 2026 security releases. Each release note says it is a security release. The December bulletin rates the highest issue on each line HIGH. The three release notes do not list the same CVE ids. The 21 October floors stay on 22.23.4, 24.22.1, and 26.12.1.",
+  "fixedLines": [
+    { "major": 22, "minor": 24, "patch": 0 },
+    { "major": 24, "minor": 24, "patch": 0 },
+    { "major": 26, "minor": 15, "patch": 0 }
+  ],
+  "remediation": "Run Vigil on Node 22.24.0 or newer on the 22 line, 24.24.0 or newer on the 24 line, or 26.15.0 or newer on the 26 line.",
+  "sources": [
+    "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+    "https://nodejs.org/en/blog/release/v22.24.0",
+    "https://nodejs.org/en/blog/release/v24.24.0",
+    "https://nodejs.org/en/blog/release/v26.15.0",
+    "https://nodejs.org/dist/index.json",
+    "https://www.openwall.com/lists/oss-security/2026/12/09/5"
+  ]
+}
