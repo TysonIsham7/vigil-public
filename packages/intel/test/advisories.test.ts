@@ -13,6 +13,7 @@ import {
   isCompromisedAxios,
   isCompromisedLitellm,
   isVulnerableMcpSdk,
+  nginxMissingDecemberSecurityRelease,
   nginxMissingSecurityRelease,
   nodeAdvisory,
   nodeMissingSecurityRelease,
@@ -182,6 +183,23 @@ describe("advisories", () => {
     expect(nginxMissingSecurityRelease("1.32.0")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.28")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.29")).toBe(true);
+  });
+
+  it("flags nginx builds below the 9 December 2026 security release without moving the October floors", () => {
+    expect(nginxMissingDecemberSecurityRelease("1.31.10")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.31.11")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31.7")).toBe(true);
+    expect(nginxMissingSecurityRelease("1.31.7")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30.8")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.30.9")).toBe(false);
+    expect(nginxMissingSecurityRelease("1.30.8")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30-alpine")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.29.4")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.44")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.43")).toBe(false);
+    expect(nginxMissingSecurityRelease("0.7.43")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.32.0")).toBe(false);
   });
 
   it("flags CPython below the 26 October 2026 floors without padding or swallowing a pre-release", () => {

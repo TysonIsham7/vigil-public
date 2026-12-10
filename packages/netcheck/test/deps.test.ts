@@ -218,8 +218,15 @@ describe("doctor toolchain", () => {
       "nginx:1.29",
       "nginx:1.31.6-alpine3.21",
       "nginx:1.31.6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nginx:1.31.7-alpine",
       "nginxinc/nginx-unprivileged:1.30.5",
     ]);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.10" }).find((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toMatchObject({ recommendationOnly: true, evidence: "1.31.10" });
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.10" }).some((finding) => finding.id === "TOOLCHAIN_NGINX")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.11" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.30.9" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.30.8" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(true);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.6" }).filter((finding) => finding.id === "TOOLCHAIN_NGINX" || finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toHaveLength(2);
     expect(flagged.every((finding) => finding.recommendationOnly)).toBe(true);
   });
 

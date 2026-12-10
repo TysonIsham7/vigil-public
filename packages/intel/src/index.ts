@@ -25,6 +25,8 @@ export {
   litellmImage,
   lmdeployAdvisory,
   nginxAdvisory,
+  nginxDecemberAdvisory,
+  nginxMissingDecemberSecurityRelease,
   nginxMissingSecurityRelease,
   nodeAdvisory,
   nodeMissingSecurityRelease,
