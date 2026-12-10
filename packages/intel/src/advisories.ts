@@ -11,6 +11,7 @@ import litellmAdvisory from "../advisories/litellm-1.107.0.json" with { type: "j
 import lmdeployAdvisory from "../advisories/lmdeploy-cve-2026-119706.json" with { type: "json" };
 import mcpSdkAdvisory from "../advisories/mcp-sdk-1.32.0.json" with { type: "json" };
 import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "json" };
+import nginxDecemberAdvisory from "../advisories/nginx-2026-12-09.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
 import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "json" };
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
@@ -32,6 +33,7 @@ export {
   lmdeployAdvisory,
   mcpSdkAdvisory,
   nginxAdvisory,
+  nginxDecemberAdvisory,
   nodeAdvisory,
   phpAdvisory,
   phpSessionAdvisory,
@@ -349,6 +351,30 @@ export function nginxMissingSecurityRelease(version: string): boolean {
   const mainline = nginxAdvisory.fixedLines.find((item) => item.major === 1 && item.minor === 31);
   if (mainline && cmpVersion(concrete, [mainline.major, mainline.minor, mainline.patch]) >= 0) return false;
   const introduced = parseVersion(nginxAdvisory.introduced);
+  if (introduced && cmpVersion(concrete, introduced) < 0) return false;
+  return major === 0 || major === 1;
+}
+
+/**
+ * True for a build inside the 9 December 2026 nginx range.
+ * 1.31.11+ and the 1.30.9+ stable line are the fixed releases. Newer majors are left alone.
+ * A tag that is only major.minor on 1.31 or 1.30 is not padded to patch 0.
+ * This is not the 14 October check. Builds from 0.1.29 through 0.7.43 stay on that older check only.
+ */
+export function nginxMissingDecemberSecurityRelease(version: string): boolean {
+  const parts = nginxVersionParts(version);
+  if (!parts) return false;
+  const { major, minor, patch } = parts;
+  if (patch === undefined) {
+    const floatingFixed = nginxDecemberAdvisory.fixedLines.some((item) => item.major === major && item.minor === minor);
+    if (floatingFixed) return false;
+  }
+  const concrete = [major, minor, patch ?? 0];
+  const line = nginxDecemberAdvisory.fixedLines.find((item) => item.major === major && item.minor === minor);
+  if (line) return (concrete[2] ?? 0) < line.patch;
+  const mainline = nginxDecemberAdvisory.fixedLines.find((item) => item.major === 1 && item.minor === 31);
+  if (mainline && cmpVersion(concrete, [mainline.major, mainline.minor, mainline.patch]) >= 0) return false;
+  const introduced = parseVersion(nginxDecemberAdvisory.introduced);
   if (introduced && cmpVersion(concrete, introduced) < 0) return false;
   return major === 0 || major === 1;
 }
