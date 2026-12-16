@@ -1,3 +1,4 @@
+import tls from "node:tls";
 import { DEFAULT_LIMITS, scanFilesWithPrompt, type Report } from "@vigil/core";
 import { INTEL_VERSION } from "@vigil/intel";
 import {
@@ -34,10 +35,17 @@ export function formatReport(report: Report): string {
   return formatHuman(report);
 }
 
+/** Mozilla bundle, unless this process is the hosted build. */
+export function visitorCaPem(override?: string): string {
+  if (override) return override;
+  if (process.env.VIGIL_CA === "node") return tls.rootCertificates.join("\n");
+  return readMozillaPem();
+}
+
 /** Visitor check. Callers leave fetch unset so the dial uses the pinned address. */
 export async function checkVisitorUrl(
   input: string,
-  options: { lookup?: AddressLookup; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  options: { lookup?: AddressLookup; fetchImpl?: typeof fetch; timeoutMs?: number; caPem?: string } = {},
 ): Promise<{ report: Report; chain: ChainLink[] }> {
   const timeoutMs = options.timeoutMs ?? CHECK_URL_MS;
   await assertPublicHttpUrl(input, options.lookup);
@@ -49,7 +57,7 @@ export async function checkVisitorUrl(
     ...(options.lookup ? { lookup: options.lookup } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     inspectChain: async (host, port) => {
-      const pem = readMozillaPem();
+      const pem = visitorCaPem(options.caPem);
       const groups = urlScanGroups();
       const peer = await connectPeer(host, port, pem, 10_000, options.lookup, groups);
       namedGroup = peer.namedGroup;

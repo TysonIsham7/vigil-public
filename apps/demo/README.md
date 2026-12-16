@@ -37,4 +37,4 @@ Dashboard values override `vercel.json`. Set the table above in the project sett
 
 From the repository root, `node server.mjs` builds the function bundle when it is missing, serves this page, and handles `POST /api/scan`. The listen port is `PORT` (3000 when unset). The same address guard, page budget, deadline, and rate limit run inside that request.
 
-A host that publishes the repository root uses the root `vercel.json`: install with pnpm, build this bundle, and run `server.mjs`. The Vercel project for this demo stays the `apps/demo` directory and its own `vercel.json`. Do not point that project at the repository root.
+The published copy is the `host` directory. Its build is the scan bundle, this page, and `server.mjs`. Tests, fixtures, docs, and the pinned Mozilla CA file are not in that directory. The hosted process sets `VIGIL_CA=node` and reads Node's `tls.rootCertificates`. It writes the sample project at runtime from pieces, then scans that copy. The Vercel project for this demo stays the `apps/demo` directory and its own `vercel.json`.
