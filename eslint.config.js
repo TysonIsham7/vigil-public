@@ -33,6 +33,16 @@ export default tseslint.config(
     },
   },
   {
+    files: ["server.mjs"],
+    languageOptions: {
+      globals: {
+        Headers: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+      },
+    },
+  },
+  {
     files: ["apps/extension/**/*.ts"],
     languageOptions: {
       globals: {

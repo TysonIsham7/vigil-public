@@ -11,6 +11,9 @@ export function resolveMozillaBundle(): string {
     join(here, "../certs/mozilla-cacert.pem"),
     join(here, "../../netcheck/certs/mozilla-cacert.pem"),
     join(here, "../../../packages/netcheck/certs/mozilla-cacert.pem"),
+    join(process.cwd(), "packages/netcheck/certs/mozilla-cacert.pem"),
+    join(process.cwd(), "apps/demo/certs/mozilla-cacert.pem"),
+    join(process.cwd(), "certs/mozilla-cacert.pem"),
   ];
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;

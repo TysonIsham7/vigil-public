@@ -1,10 +1,20 @@
 import { DEFAULT_LIMITS, scanFilesWithPrompt, type Report } from "@vigil/core";
 import { INTEL_VERSION } from "@vigil/intel";
-import { scanUrl, type AddressLookup } from "@vigil/netcheck";
+import {
+  anchorSpkiHashes,
+  connectPeer,
+  evaluateCertificateChain,
+  observePqcKeyExchange,
+  readMozillaPem,
+  scanUrl,
+  urlScanGroups,
+  type AddressLookup,
+} from "@vigil/netcheck";
 import { collectFiles } from "../../cli/src/files.js";
 import { formatHuman } from "../../cli/src/format.js";
 import { fixtureDir } from "./fixture.js";
 import { assertPublicHttpUrl } from "./guard.js";
+import type { ChainLink } from "./visitor.js";
 
 /** Page-fetch budget passed into the real visitor scan. */
 export const CHECK_URL_MS = 8_000;
@@ -28,14 +38,33 @@ export function formatReport(report: Report): string {
 export async function checkVisitorUrl(
   input: string,
   options: { lookup?: AddressLookup; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
-): Promise<Report> {
+): Promise<{ report: Report; chain: ChainLink[] }> {
   const timeoutMs = options.timeoutMs ?? CHECK_URL_MS;
   await assertPublicHttpUrl(input, options.lookup);
+  const chain: ChainLink[] = [];
+  let namedGroup: string | null = null;
   const { report } = await scanUrl(input, {
     audience: "visitor",
     limits: { ...DEFAULT_LIMITS, wallClockMs: timeoutMs },
     ...(options.lookup ? { lookup: options.lookup } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    inspectChain: async (host, port) => {
+      const pem = readMozillaPem();
+      const groups = urlScanGroups();
+      const peer = await connectPeer(host, port, pem, 10_000, options.lookup, groups);
+      namedGroup = peer.namedGroup;
+      for (const cert of peer.certs) chain.push({ subject: cert.subject, issuer: cert.issuer });
+      return evaluateCertificateChain(peer.certs, {
+        host,
+        now: new Date(),
+        trustedSpki: anchorSpkiHashes(pem),
+      });
+    },
+    observeKeyExchange: (host, port) => observePqcKeyExchange(host, port, {
+      ...(options.lookup ? { lookup: options.lookup } : {}),
+      primary: { namedGroup },
+      timeoutMs: 5_000,
+    }),
   });
-  return report;
+  return { report, chain };
 }

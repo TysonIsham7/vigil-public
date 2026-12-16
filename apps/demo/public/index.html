@@ -125,6 +125,17 @@
           <dt>block_deploy</dt>
           <dd id="block-deploy"></dd>
         </dl>
+        <div id="visitor" hidden>
+          <h3>Certificate chain</h3>
+          <p id="issuer"></p>
+          <ul id="chain"></ul>
+          <h3>Blocked keys</h3>
+          <ul id="blocked-keys"></ul>
+          <h3>Lookalike domains</h3>
+          <p id="lookalike"></p>
+          <h3>Young sign-in domains</h3>
+          <p id="young-sign-in"></p>
+        </div>
         <h3>Findings</h3>
         <ul id="findings"></ul>
         <h3>Readable report</h3>
@@ -150,9 +161,45 @@
       result.setAttribute("aria-busy", busy ? "true" : "false");
     }
 
+    function fillList(id, values, empty) {
+      const list = document.getElementById(id);
+      list.replaceChildren();
+      const items = values.length > 0 ? values : [empty];
+      for (const value of items) {
+        const item = document.createElement("li");
+        item.textContent = value;
+        list.append(item);
+      }
+    }
+
+    function showVisitor(visitor) {
+      const box = document.getElementById("visitor");
+      if (!visitor) {
+        box.hidden = true;
+        return;
+      }
+      const chain = Array.isArray(visitor.chain)
+        ? visitor.chain.map(function (link, index) {
+          return (index + 1) + ". " + link.subject + " ← " + link.issuer;
+        })
+        : [];
+      fillList("chain", chain, "(none)");
+      document.getElementById("issuer").textContent = visitor.issuer ? "Issuer: " + visitor.issuer : "Issuer: (none)";
+      fillList("blocked-keys", Array.isArray(visitor.blockedKeys) ? visitor.blockedKeys : [], "(none)");
+      const look = visitor.lookalike;
+      document.getElementById("lookalike").textContent = look && look.brand
+        ? look.brand + " (" + look.confidence + "): " + look.reason
+        : "(none)";
+      const age = visitor.ageDays === null || visitor.ageDays === undefined ? "unknown" : String(visitor.ageDays) + " days";
+      document.getElementById("young-sign-in").textContent =
+        "Domain age: " + age + ". Sign-in form: " + (visitor.credentialForm ? "yes" : "no") + ". Young sign-in domain: " + (visitor.youngSignIn ? "yes" : "no") + ".";
+      box.hidden = false;
+    }
+
     function show(payload) {
       document.getElementById("verdict").textContent = String(payload.verdict);
       document.getElementById("block-deploy").textContent = payload.block_deploy ? "true" : "false";
+      showVisitor(payload.visitor);
       const list = document.getElementById("findings");
       list.replaceChildren();
       const findings = payload.report && Array.isArray(payload.report.findings) ? payload.report.findings : [];
@@ -177,6 +224,7 @@
     async function run(body) {
       status.textContent = "Scanning…";
       output.hidden = true;
+      document.getElementById("visitor").hidden = true;
       setBusy(true);
       try {
         const response = await fetch("/api/scan", {
