@@ -20,6 +20,10 @@ import {
   evaluatePhp,
   phpAdvisory,
   phpSessionAdvisory,
+  PHP_DECEMBER_2026_ID,
+  phpDecemberAdvisory,
+  phpDecemberSummary,
+  phpMissingDecemberRelease,
   phpSessionProgressNote,
   phpSessionUnfixedLine,
   registrableDomain,
@@ -203,6 +207,20 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
       evidence: php.version ?? "version not disclosed",
     }));
   }
+  if (php.version && phpMissingDecemberRelease(php.version)) {
+    extra.push(netFinding({
+      id: PHP_DECEMBER_2026_ID,
+      severity: "high",
+      title: "PHP security release, 17 December 2026",
+      summary: phpDecemberSummary(php.version),
+      why: "The version was advertised in a response header. Vigil compared it with the 17 December 2026 lines on php.net and did not probe the server.",
+      remediation: [phpDecemberAdvisory.upgrade],
+      recommendationOnly: true,
+      category: "vulnerability",
+      confidence: "high",
+      evidence: php.version,
+    }));
+  }
   if (php.status === "fixed") {
     const note = phpSessionProgressNote(php.version);
     extra.push(netFinding({
@@ -325,6 +343,18 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
             level: "info" as const,
             mitigation: php.status === "fixed" ? phpSessionAdvisory.mitigation : phpSessionUnfixedLine(),
           }]),
+      ...(php.version && phpMissingDecemberRelease(php.version)
+        ? [{
+            advisoryId: phpDecemberAdvisory.id,
+            cves: [...phpDecemberAdvisory.cves],
+            component: "php",
+            detectedVersion: php.version,
+            status: "vulnerable" as const,
+            audience: options.audience,
+            level: "warn" as const,
+            mitigation: phpDecemberAdvisory.upgrade,
+          }]
+        : []),
       ...(wp.present
         ? [{
             advisoryId: "WP-FINGERPRINT",

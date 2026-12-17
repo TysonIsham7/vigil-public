@@ -19,7 +19,7 @@ import {
   type ScanLimits,
   type VulnCheck,
 } from "@vigil/core";
-import { INTEL_VERSION, classifyPhpHeaders, phpAdvisory, phpSessionAdvisory, phpSessionProgressNote, phpSessionUnfixedLine, type PhpHeaderExposure } from "@vigil/intel";
+import { INTEL_VERSION, PHP_DECEMBER_2026_ID, classifyPhpHeaders, phpAdvisory, phpDecemberAdvisory, phpDecemberSummary, phpMissingDecemberRelease, phpSessionAdvisory, phpSessionProgressNote, phpSessionUnfixedLine, type PhpHeaderExposure } from "@vigil/intel";
 import { anchorSpkiHashes, readMozillaPem } from "./bundle.js";
 import {
   evaluateCertificateChain,
@@ -168,6 +168,7 @@ export function assessBackend(input: {
     setCookies: cookieList(response.headers),
   })));
   phpFinding(findings, php);
+  phpDecemberFinding(findings, php);
   pathFindings(findings, input.responses);
   errorFindings(findings, input.responses);
   const tls = tlsFindings(findings, input);
@@ -186,10 +187,11 @@ export function assessBackend(input: {
   }
   const vuln = phpVuln(php);
   const session = phpSessionVuln(php);
+  const december = phpDecemberVuln(php);
   return {
     findings,
     cert: tls.cert,
-    vulns: [vuln, session].filter((item): item is VulnCheck => item !== undefined),
+    vulns: [vuln, session, december].filter((item): item is VulnCheck => item !== undefined),
     headers,
     cookies: cookies.map((raw) => {
       const parsed = parseCookieFlags(raw);
@@ -518,6 +520,35 @@ function phpVuln(php: PhpHeaderExposure): VulnCheck | undefined {
     mitigation: php.status === "unknown"
       ? "No PHP/x.y.z version was advertised. Patch status is unknown."
       : `${phpAdvisory.upgrade} ${phpAdvisory.mitigation}`,
+  };
+}
+
+function phpDecemberFinding(findings: Finding[], php: PhpHeaderExposure): void {
+  if (!php.version || !phpMissingDecemberRelease(php.version)) return;
+  add(findings, {
+    id: PHP_DECEMBER_2026_ID,
+    severity: "high",
+    confidence: "high",
+    title: "PHP security release, 17 December 2026",
+    summary: phpDecemberSummary(php.version),
+    why: "The version was advertised in a response header. Vigil compared it with the 17 December 2026 lines on php.net and did not probe the server.",
+    remediation: [phpDecemberAdvisory.upgrade],
+    category: "vulnerability",
+    evidence: php.version,
+  });
+}
+
+function phpDecemberVuln(php: PhpHeaderExposure): VulnCheck | undefined {
+  if (!php.version || !phpMissingDecemberRelease(php.version)) return undefined;
+  return {
+    advisoryId: phpDecemberAdvisory.id,
+    cves: [...phpDecemberAdvisory.cves],
+    component: "php",
+    detectedVersion: php.version,
+    status: "vulnerable",
+    audience: "visitor",
+    level: "warn",
+    mitigation: phpDecemberAdvisory.upgrade,
   };
 }
 
