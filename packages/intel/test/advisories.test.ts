@@ -22,6 +22,7 @@ import {
   classifyPhpHeaders,
   phpAdvisory,
   phpSessionAdvisory,
+  phpMissingDecemberRelease,
   phpSessionProgressNote,
   phpSessionUnfixedLine,
   phpVulnerable,
@@ -122,6 +123,25 @@ describe("advisories", () => {
     expect(classifyPhpExposure({ "x-powered-by": "PHP/8.1.33" }).status).toBe("exposed");
     expect(classifyPhpExposure({ server: "PHP/7.4.33" }).status).toBe("exposed");
     expect(classifyPhpExposure({ "x-powered-by": "PHP/8.6.1" }).status).toBe("patched");
+  });
+
+  it("compares only the 17 December 2026 PHP lines", () => {
+    expect(phpMissingDecemberRelease("8.2.36")).toBe(true);
+    expect(phpMissingDecemberRelease("8.2.37")).toBe(false);
+    expect(phpMissingDecemberRelease("8.3.37")).toBe(true);
+    expect(phpMissingDecemberRelease("8.3.38")).toBe(false);
+    expect(phpMissingDecemberRelease("8.4.28")).toBe(true);
+    expect(phpMissingDecemberRelease("8.4.29")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5.13")).toBe(true);
+    expect(phpMissingDecemberRelease("8.5.14")).toBe(false);
+    expect(phpMissingDecemberRelease("8.6.0")).toBe(true);
+    expect(phpMissingDecemberRelease("8.6.1")).toBe(false);
+    expect(phpMissingDecemberRelease("8.1.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.0.30")).toBe(false);
+    expect(phpMissingDecemberRelease("7.4.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5")).toBe(false);
+    expect(phpVulnerable("8.5.13")).toBe(false);
+    expect(phpVulnerable("8.6.0")).toBe(false);
     expect(classifyPhpExposure({ "x-powered-by": "PHP/9.0.0" }).status).toBe("patched");
     expect(classifyPhpExposure({ "x-powered-by": "PHP/8.2" }).status).toBe("hidden");
     expect(classifyPhpExposure({ "x-powered-by": "PHP" }).status).toBe("hidden");

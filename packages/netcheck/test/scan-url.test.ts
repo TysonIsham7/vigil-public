@@ -100,6 +100,10 @@ describe("scanUrl", () => {
     });
     expect(owner.report.blockDeploy).toBe(false);
     expect(owner.report.findings.some((finding) => finding.id === "PHP_CVE_2026_109618")).toBe(false);
+    const december = owner.report.findings.find((finding) => finding.id === "PHP_2026_12_17");
+    expect(december?.recommendationOnly).toBe(true);
+    expect(december?.summary).toMatch(/8\.5\.12/);
+    expect(owner.report.checks.vulns?.find((row) => row.advisoryId === "PHP-2026-12-17")?.status).toBe("vulnerable");
     const note = owner.report.findings.find((finding) => finding.id === "PHP_CVE_2026_115560");
     expect(note?.recommendationOnly).toBe(true);
     expect(note?.severity).toBe("informational");

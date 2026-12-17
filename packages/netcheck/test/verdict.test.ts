@@ -145,6 +145,9 @@ describe("host verdict", () => {
     expect(note?.recommendationOnly).toBe(true);
     expect(note?.summary).toMatch(/8\.5\.12/);
     expect(result.signals.some((signal) => signal.id === "PHP_CVE_2026_109618")).toBe(false);
+    const december = result.signals.find((signal) => signal.id === "PHP_2026_12_17");
+    expect(december?.recommendationOnly).toBe(true);
+    expect(december?.summary).toMatch(/8\.5\.12/);
     const decision = planAfter({
       mode: "high",
       host: "example.com",

@@ -237,6 +237,22 @@ describe("check-backend", () => {
     expect(session?.remediation.join(" ")).toMatch(/does not block a deploy or hold a page/);
     expect(patched.vulns[0]?.status).toBe("fixed");
     expect(patched.vulns.find((row) => row.advisoryId === "PHP-CVE-2026-115560")?.status).toBe("suspected");
+    const december = patched.findings.find((finding) => finding.id === "PHP_2026_12_17");
+    expect(december?.recommendationOnly).toBe(true);
+    expect(december?.summary).toMatch(/8\.5\.14/);
+    expect(patched.vulns.find((row) => row.advisoryId === "PHP-2026-12-17")?.status).toBe("vulnerable");
+    expect(blockDeploy(patched.findings)).toBe(false);
+    const current = assess([response({
+      url: "https://example.com/",
+      headers: { "x-powered-by": "PHP/8.5.14" },
+    })]);
+    expect(current.findings.some((finding) => finding.id === "PHP_2026_12_17")).toBe(false);
+    const line86 = assess([response({
+      url: "https://example.com/",
+      headers: { "x-powered-by": "PHP/8.6.0" },
+    })]);
+    expect(line86.findings.find((finding) => finding.id === "PHP_2026_12_17")?.evidence).toBe("8.6.0");
+    expect(line86.findings.some((finding) => finding.id === "PHP_CVE_2026_109618")).toBe(false);
     expect(patched.findings.some((finding) => finding.id === "BACKEND_HEADER_POWERED_BY")).toBe(true);
 
     const hidden = assess([response({

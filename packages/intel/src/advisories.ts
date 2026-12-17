@@ -13,6 +13,7 @@ import mcpSdkAdvisory from "../advisories/mcp-sdk-1.32.0.json" with { type: "jso
 import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
 import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "json" };
+import phpDecemberAdvisory from "../advisories/php-2026-12-17.json" with { type: "json" };
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
 import pipAdvisory from "../advisories/pip-26.2.2-emudhra.json" with { type: "json" };
 import pythonAdvisory from "../advisories/python-2026-10-26.json" with { type: "json" };
@@ -34,6 +35,7 @@ export {
   nginxAdvisory,
   nodeAdvisory,
   phpAdvisory,
+  phpDecemberAdvisory,
   phpSessionAdvisory,
   pipAdvisory,
   pythonAdvisory,
@@ -41,6 +43,7 @@ export {
 };
 
 export const PHP_SESSION_PROGRESS_ID = "PHP_CVE_2026_115560";
+export const PHP_DECEMBER_2026_ID = "PHP_2026_12_17";
 
 export function parseVersion(input: string): number[] | null {
   const match = /(\d+)\.(\d+)\.(\d+)/.exec(input);
@@ -65,6 +68,20 @@ export function phpVulnerable(version: string): boolean {
   if (line) return (patch ?? 0) < line.patch;
   if (major > 8 || (major === 8 && minor > 5)) return false;
   return true;
+}
+
+/** True only on the 8.2, 8.3, 8.4, 8.5, and 8.6 lines, below the 17 December 2026 release. */
+export function phpMissingDecemberRelease(version: string): boolean {
+  const parsed = parseVersion(version);
+  if (!parsed) return false;
+  const [major, minor, patch] = parsed;
+  const line = phpDecemberAdvisory.fixed.find((item) => item.major === major && item.minor === minor);
+  if (!line) return false;
+  return patch < line.patch;
+}
+
+export function phpDecemberSummary(version: string): string {
+  return `PHP ${version} is below the 17 December 2026 security release on this line. php.net lists 8.2.37, 8.3.38, 8.4.29, 8.5.14, and 8.6.1.`;
 }
 
 /** Names CVE-2026-115560 on an upgrade finding. It does not say the note is non-blocking. */
