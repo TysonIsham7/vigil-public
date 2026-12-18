@@ -12,6 +12,7 @@ import lmdeployAdvisory from "../advisories/lmdeploy-cve-2026-119706.json" with 
 import mcpSdkAdvisory from "../advisories/mcp-sdk-1.32.0.json" with { type: "json" };
 import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
+import nodeJsonParseAdvisory from "../advisories/node-2026-12-17.json" with { type: "json" };
 import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "json" };
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
 import pipAdvisory from "../advisories/pip-26.2.2-emudhra.json" with { type: "json" };
@@ -33,6 +34,7 @@ export {
   mcpSdkAdvisory,
   nginxAdvisory,
   nodeAdvisory,
+  nodeJsonParseAdvisory,
   phpAdvisory,
   phpSessionAdvisory,
   pipAdvisory,
@@ -316,6 +318,23 @@ export function curlAffected(version: string): boolean {
   const branch = curlAdvisory.patchedBranches.find((item) => item.minor === minor);
   if (branch && patch >= branch.patch) return false;
   return true;
+}
+
+/**
+ * True for Node.js 26 below 26.15.1, including a pre-release of 26.15.1.
+ * Node.js 22, 24, and 27 are not this check. The October floors stay on nodeMissingSecurityRelease.
+ */
+export function nodeMissingJsonParseFix(version: string): boolean {
+  const floor = parseVersion(nodeJsonParseAdvisory.fixed);
+  if (!floor) return false;
+  const match = /(?<![0-9])26\.(\d+)\.(\d+)/.exec(version);
+  if (!match?.[1] || !match[2]) return false;
+  const parsed = [26, Number(match[1]), Number(match[2])];
+  const order = cmpVersion(parsed, floor);
+  if (order < 0) return true;
+  if (order > 0) return false;
+  const after = version.slice((match.index ?? 0) + match[0].length);
+  return /^-[A-Za-z]/.test(after);
 }
 
 /** True when this Node is below the patched release on its line, or is not one of those lines. */

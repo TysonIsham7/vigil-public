@@ -27,6 +27,8 @@ export {
   nginxAdvisory,
   nginxMissingSecurityRelease,
   nodeAdvisory,
+  nodeJsonParseAdvisory,
+  nodeMissingJsonParseFix,
   nodeMissingSecurityRelease,
   parsePhpVersion,
   parseVersion,

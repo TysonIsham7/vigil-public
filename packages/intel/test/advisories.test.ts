@@ -15,6 +15,7 @@ import {
   isVulnerableMcpSdk,
   nginxMissingSecurityRelease,
   nodeAdvisory,
+  nodeMissingJsonParseFix,
   nodeMissingSecurityRelease,
   pythonMissingSecurityRelease,
   litellmImage,
@@ -162,6 +163,19 @@ describe("advisories", () => {
     expect(nodeAdvisory.knownExploited).toMatch(/2026\.10\.27/);
     expect(nodeAdvisory.knownExploited).toMatch(/CVE-2026-111497/);
     expect(nodeAdvisory.kevAction).toMatch(/21 October 2026/);
+  });
+
+  it("flags Node 26 below 26.15.1 and leaves 22, 24, and 27 alone", () => {
+    expect(nodeMissingJsonParseFix("v26.15.0")).toBe(true);
+    expect(nodeMissingJsonParseFix("26.12.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.15.1-rc.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1+build")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.16.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v22.23.4")).toBe(false);
+    expect(nodeMissingJsonParseFix("v24.24.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v27.0.0-alpha.0.3.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("26.15")).toBe(false);
   });
 
   it("flags nginx builds below the 14 October 2026 security release", () => {
