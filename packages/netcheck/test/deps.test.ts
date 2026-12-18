@@ -187,6 +187,13 @@ describe("doctor toolchain", () => {
     expect(nodeOk.some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
     expect(assessToolchain({ nodeVersion: "v24.22.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(true);
     expect(assessToolchain({ nodeVersion: "v26.12.1" }).some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
+    const node26 = assessToolchain({ nodeVersion: "v26.15.0" });
+    expect(node26.some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
+    expect(node26.find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toMatchObject({ recommendationOnly: true, evidence: "26.15.0" });
+    expect(assessToolchain({ nodeVersion: "v26.15.1" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ nodeVersion: "v26.12.1" }).find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")?.evidence).toBe("26.12.1");
+    expect(assessToolchain({ nodeVersion: "v22.23.3" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ images: [{ image: "node:26.15.0", tag: "26.15.0", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
     const nginxOld = assessToolchain({ nginxVersion: "nginx version: nginx/1.31.6" });
     const nginxStable = assessToolchain({ nginxVersion: "nginx version: nginx/1.30.6" });
     expect(nginxOld.find((finding) => finding.id === "TOOLCHAIN_NGINX")?.recommendationOnly).toBe(true);

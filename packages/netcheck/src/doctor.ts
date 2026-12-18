@@ -1,4 +1,4 @@
-import { assessKernel, assessKernelSharedFrag, curlAdvisory, curlAffected, goAdvisory, goMissingNovemberSecurityRelease, goMissingTrustFix, goNovemberAdvisory, kernelAdvisory, kernelSharedFragAdvisory, litellmAdvisory, nginxAdvisory, nginxMissingSecurityRelease, nodeAdvisory, nodeMissingSecurityRelease, pipAdvisory, pipMissingCertifiFix, pythonAdvisory, pythonMissingSecurityRelease, pythonVersionEvidence, uvMissingCertifiFix } from "@vigil/intel";
+import { assessKernel, assessKernelSharedFrag, curlAdvisory, curlAffected, goAdvisory, goMissingNovemberSecurityRelease, goMissingTrustFix, goNovemberAdvisory, kernelAdvisory, kernelSharedFragAdvisory, litellmAdvisory, nginxAdvisory, nginxMissingSecurityRelease, nodeAdvisory, nodeJsonParseAdvisory, nodeMissingJsonParseFix, nodeMissingSecurityRelease, pipAdvisory, pipMissingCertifiFix, pythonAdvisory, pythonMissingSecurityRelease, pythonVersionEvidence, uvMissingCertifiFix } from "@vigil/intel";
 import type { Finding } from "@vigil/core";
 import { dockerImageName, parseDockerImages, type ImageRef } from "./deps.js";
 import { netFinding } from "./finding.js";
@@ -39,6 +39,21 @@ export function assessToolchain(input: {
       category: "toolchain",
       file: "(local)",
       evidence: node,
+    }));
+  }
+  if (input.nodeVersion && nodeMissingJsonParseFix(input.nodeVersion)) {
+    const jsonParse = /(?<![0-9])26\.\d+\.\d+(?:-[0-9A-Za-z.]+)?/.exec(input.nodeVersion)?.[0] ?? node;
+    findings.push(netFinding({
+      id: "TOOLCHAIN_NODE_2026_12_17",
+      severity: "high",
+      title: "Local Node 26 is below the 17 December 2026 JSON.parse fix",
+      summary: `Node ${jsonParse ?? input.nodeVersion} is on the 26 line below ${nodeJsonParseAdvisory.fixed}. Node 22 and 24 are not this check.`,
+      why: "CVE-2026-143945 is a critical memory corruption in JSON.parse. The 17 December 2026 Node.js post names 26.15.1 as the fix for every earlier 26 release. Node.js 22 and 24 are not affected. A pre-release of 26.15.1 is still below that release. This is a report about the machine running vigil doctor. It does not block a deploy. A Node image tag is not compared.",
+      remediation: [nodeJsonParseAdvisory.remediation],
+      recommendationOnly: true,
+      category: "toolchain",
+      file: "(local)",
+      evidence: jsonParse ?? input.nodeVersion,
     }));
   }
   const curl = input.curlVersion ? versionToken(input.curlVersion) : undefined;
