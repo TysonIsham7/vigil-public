@@ -63,7 +63,7 @@ var REPORT_TTL_MS = 15 * 60 * 1e3;
 
 // packages/core/data/rule-catalog.json
 var rule_catalog_default = {
-  version: "2026.12.06.1",
+  version: "2026.12.10.1",
   frameworks: {
     nistCsf: "2.0",
     cis: "8.1"
@@ -179,10 +179,14 @@ var rule_catalog_default = {
     DEP_LITELLM_COMPROMISED: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
     DEP_OSV: { domain: "application-software", nist: "ID.RA", cis: { control: 7, safeguard: "7.1", safeguardTitle: "Establish and Maintain a Vulnerability Management Process" } },
     TOOLCHAIN_NODE: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
+    TOOLCHAIN_NODE_2026_12_09: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_CURL: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
+    TOOLCHAIN_CURL_2026_12_09: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_GO: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_GO_2026_11_10: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
+    TOOLCHAIN_GO_2026_12_08: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_NGINX: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
+    TOOLCHAIN_NGINX_2026_12_09: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_PIP: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_UV: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
     TOOLCHAIN_PYTHON: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
@@ -1856,7 +1860,7 @@ var SET_APPROVAL_FOR_ALL = abiSelector("setApprovalForAll(address,bool)");
 var MAX_WORD = "f".repeat(64);
 
 // packages/intel/src/version.ts
-var INTEL_VERSION = "2026.11.11.1";
+var INTEL_VERSION = "2026.12.10.1";
 
 // packages/intel/advisories/kernel-cve-2026-99999.json
 var kernel_cve_2026_99999_default = {
