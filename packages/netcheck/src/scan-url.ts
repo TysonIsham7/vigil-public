@@ -23,6 +23,8 @@ import {
   phpSessionProgressNote,
   phpSessionUnfixedLine,
   registrableDomain,
+  wordpress87902Advisory,
+  wordpress87902FixedRelease,
   wordpressCoreAdvisory,
   wordpressCoreFixedRelease,
   wordpressReadmeVersion,
@@ -219,6 +221,7 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
     }));
   }
   const wordpressFloor = wp.version ? wordpressCoreFixedRelease(wp.version) : null;
+  const wordpress87902Floor = wp.version ? wordpress87902FixedRelease(wp.version) : null;
   if (wp.present) {
     extra.push(netFinding({
       id: "WP_FINGERPRINT",
@@ -243,6 +246,25 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
         remediation: [
           `Upgrade WordPress to ${wordpressFloor} or a later patch on that line.`,
           wordpressCoreAdvisory.kevAction,
+        ],
+        recommendationOnly: options.audience !== "owner",
+        category: "vulnerability",
+        confidence: "high",
+        evidence: wp.version,
+      }));
+    }
+    if (wp.version && wordpress87902Floor) {
+      extra.push(netFinding({
+        id: "WP_CVE_2026_87902",
+        severity: options.audience === "owner" ? "critical" : "high",
+        title: "Upgrade WordPress",
+        summary: `WordPress ${wp.version} is below ${wordpress87902Floor} on that release line. CVE-2026-87902 still applies to that line.`,
+        why: `${options.audience === "owner"
+          ? "A confirmed WordPress version on the owner's scan is a critical deploy block."
+          : "A visitor scan warns, because the visitor does not control the server."} ${wordpress87902Advisory.knownExploited}`,
+        remediation: [
+          `Upgrade WordPress to ${wordpress87902Floor} or a later patch on that line.`,
+          wordpress87902Advisory.kevAction,
         ],
         recommendationOnly: options.audience !== "owner",
         category: "vulnerability",
@@ -346,6 +368,18 @@ export async function scanUrl(input: string, options: ScanUrlOptions): Promise<S
             audience: options.audience,
             level: options.audience === "owner" ? "block" as const : "warn" as const,
             mitigation: `Upgrade WordPress to ${wordpressFloor} or a later patch on that line.`,
+          }]
+        : []),
+      ...(wp.version && wordpress87902Floor
+        ? [{
+            advisoryId: wordpress87902Advisory.id,
+            cves: [...wordpress87902Advisory.cves],
+            component: "wordpress",
+            detectedVersion: wp.version,
+            status: "vulnerable" as const,
+            audience: options.audience,
+            level: options.audience === "owner" ? "block" as const : "warn" as const,
+            mitigation: `Upgrade WordPress to ${wordpress87902Floor} or a later patch on that line.`,
           }]
         : []),
     ],

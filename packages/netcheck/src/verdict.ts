@@ -1,5 +1,5 @@
 import { NAV_BUDGET_MS, UrlRejected, headerFindings, inspectUrl, tlsRecommendation, type GateSignal } from "@vigil/core";
-import { INTEL_VERSION, assessSite, classifyPhpExposure, evaluatePhp, phpAdvisory, phpSessionProgressNote, wordpressCoreAdvisory, wordpressCoreFixedRelease, wordpressSignals } from "@vigil/intel";
+import { INTEL_VERSION, assessSite, classifyPhpExposure, evaluatePhp, phpAdvisory, phpSessionProgressNote, wordpress87902Advisory, wordpress87902FixedRelease, wordpressCoreAdvisory, wordpressCoreFixedRelease, wordpressSignals } from "@vigil/intel";
 import { anchorSpkiHashes, readMozillaPem } from "./bundle.js";
 import {
   connectCertificateChain,
@@ -171,6 +171,17 @@ function assemble(
         recommendationOnly: true,
         title: "Upgrade WordPress",
         summary: `WordPress ${wp.version} is below ${floor} on that release line. CVE-2026-119977 still applies to that line. ${wordpressCoreAdvisory.knownExploited}`,
+        confidence: "high",
+      });
+    }
+    const floor87902 = wp.version ? wordpress87902FixedRelease(wp.version) : null;
+    if (wp.version && floor87902) {
+      signals.push({
+        id: "WP_CVE_2026_87902",
+        severity: "high",
+        recommendationOnly: true,
+        title: "Upgrade WordPress",
+        summary: `WordPress ${wp.version} is below ${floor87902} on that release line. CVE-2026-87902 still applies to that line. ${wordpress87902Advisory.knownExploited}`,
         confidence: "high",
       });
     }

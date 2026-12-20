@@ -150,6 +150,46 @@ describe("scanUrl", () => {
     expect(hidden.report.blockDeploy).toBe(false);
   });
 
+  it("blocks a disclosed WordPress core version below the CVE-2026-87902 line", async () => {
+    const page = (body: string, audience: "owner" | "visitor") => {
+      const fetchImpl: typeof fetch = async () => new Response(body, {
+        status: 200,
+        headers: { "content-security-policy": "default-src 'self'" },
+      });
+      return scanUrl("https://example.com/", {
+        audience,
+        lookup: async () => ["203.0.113.10"],
+        fetchImpl,
+        now,
+        inspectChain: async () => evaluateCertificateChain(
+          [leaf(), { ...leaf(), subject: "CN=Root", issuer: "CN=Root", selfSigned: true, sanDns: [], spkiSha256: "33".repeat(32) }],
+          { host: "example.com", now, trustedSpki: new Set(["33".repeat(32)]) },
+        ),
+      });
+    };
+    const disclosed = (version: string) => `<!doctype html><html><head><meta name="generator" content="WordPress ${version}"><meta http-equiv="Content-Security-Policy" content="default-src 'self'"></head><body>ok</body></html>`;
+    const owner = await page(disclosed("6.7.8"), "owner");
+    const finding = owner.report.findings.find((item) => item.id === "WP_CVE_2026_87902");
+    expect(owner.report.blockDeploy).toBe(true);
+    expect(finding?.recommendationOnly).toBe(false);
+    expect(finding?.severity).toBe("critical");
+    expect(finding?.summary).toMatch(/6\.7\.9/);
+    expect(finding?.why).toMatch(/Known Exploited Vulnerabilities/);
+    expect(owner.report.checks.vulns?.find((row) => row.advisoryId === "WORDPRESS-CVE-2026-87902")?.status).toBe("vulnerable");
+    expect(owner.report.findings.some((item) => item.id === "WP_CVE_2026_119977")).toBe(true);
+    const visitor = await page(disclosed("6.7.8"), "visitor");
+    expect(visitor.report.blockDeploy).toBe(false);
+    expect(visitor.report.findings.find((item) => item.id === "WP_CVE_2026_87902")?.recommendationOnly).toBe(true);
+    const patchedFor87902 = await page(disclosed("6.7.10"), "owner");
+    expect(patchedFor87902.report.findings.some((item) => item.id === "WP_CVE_2026_87902")).toBe(false);
+    expect(patchedFor87902.report.findings.some((item) => item.id === "WP_CVE_2026_119977")).toBe(true);
+    const fixed = await page(disclosed("6.7.11"), "owner");
+    expect(fixed.report.findings.some((item) => item.id === "WP_CVE_2026_87902")).toBe(false);
+    expect(fixed.report.findings.some((item) => item.id === "WP_CVE_2026_119977")).toBe(false);
+    const hidden = await page("<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'\"></head><body>wp-content/themes</body></html>", "owner");
+    expect(hidden.report.findings.some((item) => item.id === "WP_CVE_2026_87902")).toBe(false);
+  });
+
   it("reports an injected key-exchange observation and still refuses a blocked address", async () => {
     const fetchImpl: typeof fetch = async () => new Response(html, {
       status: 200,

@@ -10,8 +10,14 @@ import goNovemberAdvisory from "../advisories/go-1.27.4.json" with { type: "json
 import kernelAdvisory from "../advisories/kernel-cve-2026-99999.json" with { type: "json" };
 import kernelSharedFragAdvisory from "../advisories/kernel-cve-2026-46300.json" with { type: "json" };
 import litellmAdvisory from "../advisories/litellm-1.107.0.json" with { type: "json" };
+import litellmCveAdvisory from "../advisories/litellm-cve-2026-40217.json" with { type: "json" };
 import lmdeployAdvisory from "../advisories/lmdeploy-cve-2026-119706.json" with { type: "json" };
 import mcpSdkAdvisory from "../advisories/mcp-sdk-1.32.0.json" with { type: "json" };
+import nextjsOctoberAdvisory from "../advisories/nextjs-2026-10-22.json" with { type: "json" };
+import nextjsDecemberAdvisory from "../advisories/nextjs-2026-12-15.json" with { type: "json" };
+import nextjsMiddlewareAdvisory from "../advisories/nextjs-cve-2025-29927.json" with { type: "json" };
+import prefabUiAdvisory from "../advisories/prefab-ui-cve-2026-120338.json" with { type: "json" };
+import reactAdvisory from "../advisories/react-cve-2026-126187.json" with { type: "json" };
 import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "json" };
 import nginxDecemberAdvisory from "../advisories/nginx-2026-12-09.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
@@ -20,7 +26,9 @@ import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "j
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
 import pipAdvisory from "../advisories/pip-26.2.2-emudhra.json" with { type: "json" };
 import pythonAdvisory from "../advisories/python-2026-10-26.json" with { type: "json" };
+import viteAdvisory from "../advisories/vite-cve-2026-140097.json" with { type: "json" };
 import wordpressCoreAdvisory from "../advisories/wordpress-cve-2026-119977.json" with { type: "json" };
+import wordpress87902Advisory from "../advisories/wordpress-cve-2026-87902.json" with { type: "json" };
 
 export {
   adobeCommerceAdvisory,
@@ -35,8 +43,14 @@ export {
   kernelAdvisory,
   kernelSharedFragAdvisory,
   litellmAdvisory,
+  litellmCveAdvisory,
   lmdeployAdvisory,
   mcpSdkAdvisory,
+  nextjsOctoberAdvisory,
+  nextjsDecemberAdvisory,
+  nextjsMiddlewareAdvisory,
+  prefabUiAdvisory,
+  reactAdvisory,
   nginxAdvisory,
   nginxDecemberAdvisory,
   nodeAdvisory,
@@ -45,7 +59,9 @@ export {
   phpSessionAdvisory,
   pipAdvisory,
   pythonAdvisory,
+  viteAdvisory,
   wordpressCoreAdvisory,
+  wordpress87902Advisory,
 };
 
 export const PHP_SESSION_PROGRESS_ID = "PHP_CVE_2026_115560";
@@ -299,16 +315,32 @@ export function wordpressReadmeVersion(text: string): string | undefined {
 
 /** Fixed patch on the disclosed WordPress line, when that exact major.minor.patch is still inside the NVD range. */
 export function wordpressCoreFixedRelease(version: string): string | null {
-  const parsed = parseVersion(version);
-  if (!parsed) return null;
-  const [major, minor, patch] = parsed;
-  const line = wordpressCoreAdvisory.fixedLines.find((item) => item.major === major && item.minor === minor);
-  if (!line || patch >= line.patch) return null;
-  return `${line.major}.${line.minor}.${line.patch}`;
+  return wordpressLineFixedRelease(version, wordpressCoreAdvisory.fixedLines);
 }
 
 export function wordpressCoreVulnerable(version: string): boolean {
   return wordpressCoreFixedRelease(version) !== null;
+}
+
+/** Fixed patch for CVE-2026-87902. This is not the CVE-2026-119977 comparison. */
+export function wordpress87902FixedRelease(version: string): string | null {
+  return wordpressLineFixedRelease(version, wordpress87902Advisory.fixedLines);
+}
+
+export function wordpress87902Vulnerable(version: string): boolean {
+  return wordpress87902FixedRelease(version) !== null;
+}
+
+function wordpressLineFixedRelease(
+  version: string,
+  lines: { major: number; minor: number; patch: number }[],
+): string | null {
+  const parsed = parseVersion(version);
+  if (!parsed) return null;
+  const [major, minor, patch] = parsed;
+  const line = lines.find((item) => item.major === major && item.minor === minor);
+  if (!line || patch >= line.patch) return null;
+  return `${line.major}.${line.minor}.${line.patch}`;
 }
 
 export function curlAffected(version: string): boolean {
@@ -604,5 +636,104 @@ export function litellmImage(image: string): boolean {
   const lower = image.toLowerCase();
   if (!lower.includes("litellm")) return false;
   const tag = image.split(":").pop()?.split("@")[0] ?? "";
-  return isCompromisedLitellm("litellm", tag);
+  return isCompromisedLitellm("litellm", tag) || isVulnerableLitellmCve("litellm", tag);
+}
+
+interface VersionRange {
+  introduced?: string;
+  lastAffected?: string;
+  fixed?: string;
+  package?: string;
+}
+
+/** Exact x.y.z, optionally with a pre-release or build suffix. Ranges are not exact. */
+function exactSemver(version: string): string | null {
+  const tag = exactVersion(version);
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) return null;
+  return tag;
+}
+
+function versionInRange(version: string, range: VersionRange): boolean {
+  const parsed = parseVersion(version);
+  if (!parsed) return false;
+  if (range.introduced) {
+    const introduced = parseVersion(range.introduced);
+    if (!introduced || cmpVersion(parsed, introduced) < 0) return false;
+  }
+  if (range.lastAffected) {
+    const last = parseVersion(range.lastAffected);
+    if (!last || cmpVersion(parsed, last) > 0) return false;
+    return true;
+  }
+  if (range.fixed) {
+    const fixed = parseVersion(range.fixed);
+    if (!fixed) return false;
+    return cmpVersion(parsed, fixed) < 0;
+  }
+  return false;
+}
+
+function packageName(name: string): string {
+  return name.toLowerCase().replaceAll("_", "-");
+}
+
+/** True when an exact React Server Components package version is inside GHSA-xqc2-xf4c-x3h3. */
+export function isVulnerableReactRsc(name: string, version: string): boolean {
+  if (!reactAdvisory.packages.includes(name)) return false;
+  const tag = exactSemver(version);
+  if (!tag) return false;
+  return reactAdvisory.ranges.some((range) => versionInRange(tag, range));
+}
+
+export interface NextjsMatch {
+  advisoryId: string;
+  ids: string[];
+}
+
+/** Exact next pins that fall in the 22 October, 15 December, or CVE-2025-29927 ranges. */
+export function nextjsAdvisoryMatches(name: string, version: string): NextjsMatch[] {
+  if (name !== "next") return [];
+  const tag = exactSemver(version);
+  if (!tag) return [];
+  const matches: NextjsMatch[] = [];
+  const october = nextjsOctoberAdvisory.advisories
+    .filter((advisory) => advisory.ranges.some((range) => versionInRange(tag, range)))
+    .flatMap((advisory) => [advisory.ghsa, ...advisory.cves]);
+  if (october.length > 0) matches.push({ advisoryId: nextjsOctoberAdvisory.id, ids: october });
+  const december = nextjsDecemberAdvisory.advisories
+    .filter((advisory) => advisory.ranges.some((range) => versionInRange(tag, range)))
+    .flatMap((advisory) => [advisory.ghsa, ...advisory.cves]);
+  if (december.length > 0) matches.push({ advisoryId: nextjsDecemberAdvisory.id, ids: december });
+  if (nextjsMiddlewareAdvisory.ranges.some((range) => versionInRange(tag, range))) {
+    matches.push({
+      advisoryId: nextjsMiddlewareAdvisory.id,
+      ids: [nextjsMiddlewareAdvisory.ghsa, ...nextjsMiddlewareAdvisory.cves],
+    });
+  }
+  return matches;
+}
+
+/** True when an exact vite or vite-plus version is inside CVE-2026-140097. */
+export function isVulnerableVite(name: string, version: string): boolean {
+  const tag = exactSemver(version);
+  if (!tag) return false;
+  return viteAdvisory.ranges.some((range) => range.package === name && versionInRange(tag, range));
+}
+
+/** True when an exact prefab-ui version is from 0.14.0 until 0.21.0. */
+export function isVulnerablePrefabUi(name: string, version: string): boolean {
+  const normalized = packageName(name);
+  if (normalized !== "prefab-ui" && !normalized.endsWith("/prefab-ui")) return false;
+  const tag = exactSemver(version);
+  if (!tag) return false;
+  return versionInRange(tag, { introduced: prefabUiAdvisory.introduced, fixed: prefabUiAdvisory.fixed });
+}
+
+/** True when an exact litellm version is inside the CVE-2026-40217 GHSA range. This is not the 1.107.0 compromise check. */
+export function isVulnerableLitellmCve(name: string, version: string): boolean {
+  const normalized = packageName(name);
+  if (normalized !== "litellm" && !normalized.endsWith("/litellm")) return false;
+  const tag = exactSemver(version);
+  if (!tag) return false;
+  return versionInRange(tag, { introduced: litellmCveAdvisory.introduced, fixed: litellmCveAdvisory.fixed });
 }

@@ -14,7 +14,12 @@ import {
   goMissingTrustFix,
   isCompromisedAxios,
   isCompromisedLitellm,
+  isVulnerableLitellmCve,
   isVulnerableMcpSdk,
+  isVulnerablePrefabUi,
+  isVulnerableReactRsc,
+  isVulnerableVite,
+  nextjsAdvisoryMatches,
   nginxMissingDecemberSecurityRelease,
   nginxMissingSecurityRelease,
   nodeAdvisory,
@@ -31,6 +36,8 @@ import {
   phpVulnerable,
   pipMissingCertifiFix,
   uvMissingCertifiFix,
+  wordpress87902FixedRelease,
+  wordpress87902Vulnerable,
   wordpressCoreFixedRelease,
   wordpressCoreVulnerable,
 } from "../src/index.js";
@@ -409,5 +416,100 @@ describe("advisories", () => {
     expect(isCompromisedLitellm("litellm", "latest")).toBe(false);
     expect(litellmImage("ghcr.io/berriai/litellm:1.107.0")).toBe(true);
     expect(litellmImage("ghcr.io/berriai/litellm:latest")).toBe(false);
+  });
+
+  it("matches React Server Components pins inside CVE-2026-126187 and ignores the react package", () => {
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.0.8")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-parcel", "19.1.9")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-turbopack", "19.2.8")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.3.0")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.0.9")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.1.10")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.2.9")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.3.1")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "18.3.1")).toBe(false);
+    expect(isVulnerableReactRsc("react", "19.0.8")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "^19.0.0")).toBe(false);
+  });
+
+  it("matches Next.js pins for the 22 October, 15 December, and CVE-2025-29927 ranges", () => {
+    expect(nextjsAdvisoryMatches("next", "15.5.27").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.4.0").some((match) => match.ids.includes("GHSA-673q-mjm6-r5xr"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.5.28").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.4.1").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.3.7").some((match) => match.ids.includes("CVE-2026-103004"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.3.8").some((match) => match.ids.includes("CVE-2026-103004"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "15.5.29").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.5.1").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.5.31").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.5.2").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "15.2.2").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.2.3").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "14.2.24").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "12.3.4").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "11.1.4").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "11.1.3").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "^15.5.0")).toEqual([]);
+    expect(nextjsAdvisoryMatches("react", "15.5.27")).toEqual([]);
+  });
+
+  it("matches Vite and vite-plus pins inside CVE-2026-140097", () => {
+    expect(isVulnerableVite("vite", "6.4.5")).toBe(true);
+    expect(isVulnerableVite("vite", "6.4.6")).toBe(false);
+    expect(isVulnerableVite("vite", "7.3.7")).toBe(true);
+    expect(isVulnerableVite("vite", "7.3.8")).toBe(false);
+    expect(isVulnerableVite("vite", "8.1.6")).toBe(true);
+    expect(isVulnerableVite("vite", "8.1.7")).toBe(false);
+    expect(isVulnerableVite("vite", "8.2.4")).toBe(true);
+    expect(isVulnerableVite("vite", "8.2.5")).toBe(false);
+    expect(isVulnerableVite("vite", "8.3.6")).toBe(true);
+    expect(isVulnerableVite("vite", "8.3.7")).toBe(false);
+    expect(isVulnerableVite("vite", "3.2.0")).toBe(false);
+    expect(isVulnerableVite("vite-plus", "1.5.0")).toBe(true);
+    expect(isVulnerableVite("vite-plus", "1.5.1")).toBe(false);
+    expect(isVulnerableVite("vite", "^6.0.0")).toBe(false);
+    expect(isVulnerableVite("next", "6.4.5")).toBe(false);
+  });
+
+  it("matches prefab-ui from 0.14.0 until 0.21.0", () => {
+    expect(isVulnerablePrefabUi("prefab-ui", "0.14.0")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.20.2")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab_ui", "0.20.2")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.13.9")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.21.0")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.21.1")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", ">=0.14.0")).toBe(false);
+    expect(isVulnerablePrefabUi("litellm", "0.20.2")).toBe(false);
+  });
+
+  it("matches LiteLLM CVE-2026-40217 on the GHSA range and leaves 1.107.0 on the compromise check", () => {
+    expect(isVulnerableLitellmCve("litellm", "1.81.8")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "1.83.9")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "1.83.10")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.83.11")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.81.7")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.107.0")).toBe(false);
+    expect(isCompromisedLitellm("litellm", "1.107.0")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "^1.82.0")).toBe(false);
+    expect(litellmImage("ghcr.io/berriai/litellm:1.83.9")).toBe(true);
+    expect(litellmImage("ghcr.io/berriai/litellm:1.83.10")).toBe(false);
+  });
+
+  it("compares a disclosed WordPress core version with the CVE-2026-87902 lines", () => {
+    expect(wordpress87902Vulnerable("6.7.8")).toBe(true);
+    expect(wordpress87902FixedRelease("6.7.8")).toBe("6.7.9");
+    expect(wordpress87902Vulnerable("6.7.9")).toBe(false);
+    expect(wordpress87902Vulnerable("6.7.10")).toBe(false);
+    expect(wordpressCoreVulnerable("6.7.10")).toBe(true);
+    expect(wordpress87902Vulnerable("7.1.1")).toBe(true);
+    expect(wordpress87902FixedRelease("7.1.1")).toBe("7.1.2");
+    expect(wordpress87902Vulnerable("7.1.2")).toBe(false);
+    expect(wordpress87902Vulnerable("4.7.36")).toBe(true);
+    expect(wordpress87902FixedRelease("4.7.36")).toBe("4.7.37");
+    expect(wordpress87902Vulnerable("4.7.37")).toBe(false);
+    expect(wordpress87902Vulnerable("4.6.5")).toBe(false);
+    expect(wordpress87902Vulnerable("7.2.0")).toBe(false);
+    expect(wordpress87902Vulnerable("6.7")).toBe(false);
+    expect(wordpress87902FixedRelease("6.7")).toBeNull();
   });
 });

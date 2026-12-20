@@ -63,7 +63,7 @@ var REPORT_TTL_MS = 15 * 60 * 1e3;
 
 // packages/core/data/rule-catalog.json
 var rule_catalog_default = {
-  version: "2026.12.10.1",
+  version: "2026.12.20.1",
   frameworks: {
     nistCsf: "2.0",
     cis: "8.1"
@@ -176,6 +176,7 @@ var rule_catalog_default = {
     PHP2SHELL_EXPOSURE: { domain: "application-software", nist: "ID.RA", cis: { control: 7, safeguard: "7.4", safeguardTitle: "Perform Automated Application Patch Management" } },
     WP_FINGERPRINT: { domain: "application-software", nist: "ID.AM", cis: { control: 2, safeguard: "2.1", safeguardTitle: "Establish and Maintain a Software Inventory" } },
     WP_CVE_2026_119977: { domain: "application-software", nist: "ID.RA", cis: { control: 7, safeguard: "7.4", safeguardTitle: "Perform Automated Application Patch Management" } },
+    WP_CVE_2026_87902: { domain: "application-software", nist: "ID.RA", cis: { control: 7, safeguard: "7.4", safeguardTitle: "Perform Automated Application Patch Management" } },
     DEP_LITELLM_COMPROMISED: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
     DEP_OSV: { domain: "application-software", nist: "ID.RA", cis: { control: 7, safeguard: "7.1", safeguardTitle: "Establish and Maintain a Vulnerability Management Process" } },
     TOOLCHAIN_NODE: { domain: "endpoint-device", nist: "ID.RA", cis: { control: 2, safeguard: "2.2", safeguardTitle: "Ensure Authorized Software is Currently Supported" } },
@@ -227,6 +228,11 @@ var rule_catalog_default = {
     INSTALL_FILE_BUDGET: { domain: "grc", nist: "GV.PO", cis: null },
     DEP_AXIOS_COMPROMISED: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
     DEP_MCP_SDK: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
+    DEP_REACT_RSC: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
+    DEP_NEXTJS: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
+    DEP_VITE: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
+    DEP_PREFAB_UI: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
+    DEP_LITELLM_CVE_2026_40217: { domain: "emerging-tech", nist: "GV.SC", cis: { control: 16, safeguard: "16.5", safeguardTitle: "Use Up-to-Date and Trusted Third-Party Software Components" } },
     DEP_RANGE: { domain: "application-software", nist: "ID.AM", cis: { control: 2, safeguard: "2.1", safeguardTitle: "Establish and Maintain a Software Inventory" } }
   }
 };
@@ -1860,7 +1866,7 @@ var SET_APPROVAL_FOR_ALL = abiSelector("setApprovalForAll(address,bool)");
 var MAX_WORD = "f".repeat(64);
 
 // packages/intel/src/version.ts
-var INTEL_VERSION = "2026.12.10.1";
+var INTEL_VERSION = "2026.12.20.1";
 
 // packages/intel/advisories/kernel-cve-2026-99999.json
 var kernel_cve_2026_99999_default = {
@@ -1974,6 +1980,52 @@ var wordpress_cve_2026_119977_default = {
   sources: [
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
     "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-recent.json.gz"
+  ]
+};
+
+// packages/intel/advisories/wordpress-cve-2026-87902.json
+var wordpress_cve_2026_87902_default = {
+  id: "WORDPRESS-CVE-2026-87902",
+  cves: ["CVE-2026-87902"],
+  ghsa: "GHSA-7hp8-65ch-5whp",
+  published: "2026-09-22",
+  component: "wordpress",
+  summary: "WordPress core unauthenticated path traversal in page-template resolution. GHSA-7hp8-65ch-5whp lists affected lines from 4.7.0 through 4.7.36 up to 7.1.0 through 7.1.1, with the patched versions below. WordPress 7.1.2 is the current-line fix, and the vendor backported the fix through 4.7. NVD configurations match those patched versions. The GitHub advisory rates the issue Critical, CVSS 4.0 9.2. CISA ADP CVSS 3.1 is 8.1. Exploitation needs a theme directory whose name starts with page- and a readable local PHP target. CISA added CVE-2026-87902 on 25 September 2026, due 28 September 2026. Forensic triage is Yes. Ransomware use is Unknown. This check is separate from CVE-2026-119977. A line can be patched for one CVE and still below the other.",
+  fixedLines: [
+    { major: 4, minor: 7, patch: 37 },
+    { major: 4, minor: 8, patch: 32 },
+    { major: 4, minor: 9, patch: 33 },
+    { major: 5, minor: 0, patch: 29 },
+    { major: 5, minor: 1, patch: 26 },
+    { major: 5, minor: 2, patch: 28 },
+    { major: 5, minor: 3, patch: 25 },
+    { major: 5, minor: 4, patch: 23 },
+    { major: 5, minor: 5, patch: 22 },
+    { major: 5, minor: 6, patch: 21 },
+    { major: 5, minor: 7, patch: 19 },
+    { major: 5, minor: 8, patch: 17 },
+    { major: 5, minor: 9, patch: 18 },
+    { major: 6, minor: 0, patch: 16 },
+    { major: 6, minor: 1, patch: 14 },
+    { major: 6, minor: 2, patch: 13 },
+    { major: 6, minor: 3, patch: 12 },
+    { major: 6, minor: 4, patch: 12 },
+    { major: 6, minor: 5, patch: 12 },
+    { major: 6, minor: 6, patch: 9 },
+    { major: 6, minor: 7, patch: 9 },
+    { major: 6, minor: 8, patch: 10 },
+    { major: 6, minor: 9, patch: 9 },
+    { major: 7, minor: 0, patch: 6 },
+    { major: 7, minor: 1, patch: 2 }
+  ],
+  upgrade: "Upgrade WordPress core to the fixed patch on the disclosed release line.",
+  knownExploited: "CISA added CVE-2026-87902 to the Known Exploited Vulnerabilities catalog on 25 September 2026 (catalog checked 20 December 2026 is 2026.12.18, due 28 September 2026). The catalog product is WordPress Core. Forensic triage is required. Ransomware use is listed as unknown. This finding compares the version already disclosed by public markup or one public readme.",
+  kevAction: "Apply the fixed WordPress core release for the disclosed line. CISA lists forensic triage as required. The due date 28 September 2026 has passed.",
+  sources: [
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-87902",
+    "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp",
+    "https://wordpress.org/news/2026/09/wordpress-7-1-2-release/",
+    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
   ]
 };
 
@@ -2113,10 +2165,16 @@ function wordpressReadmeVersion(text) {
   return /Version\s+(\d+\.\d+(?:\.\d+)?)/i.exec(text)?.[1];
 }
 function wordpressCoreFixedRelease(version) {
+  return wordpressLineFixedRelease(version, wordpress_cve_2026_119977_default.fixedLines);
+}
+function wordpress87902FixedRelease(version) {
+  return wordpressLineFixedRelease(version, wordpress_cve_2026_87902_default.fixedLines);
+}
+function wordpressLineFixedRelease(version, lines) {
   const parsed = parseVersion(version);
   if (!parsed) return null;
   const [major, minor, patch] = parsed;
-  const line = wordpress_cve_2026_119977_default.fixedLines.find((item) => item.major === major && item.minor === minor);
+  const line = lines.find((item) => item.major === major && item.minor === minor);
   if (!line || patch >= line.patch) return null;
   return `${line.major}.${line.minor}.${line.patch}`;
 }
@@ -4501,6 +4559,7 @@ async function scanUrl(input, options) {
     }));
   }
   const wordpressFloor = wp.version ? wordpressCoreFixedRelease(wp.version) : null;
+  const wordpress87902Floor = wp.version ? wordpress87902FixedRelease(wp.version) : null;
   if (wp.present) {
     extra.push(netFinding({
       id: "WP_FINGERPRINT",
@@ -4523,6 +4582,23 @@ async function scanUrl(input, options) {
         remediation: [
           `Upgrade WordPress to ${wordpressFloor} or a later patch on that line.`,
           wordpress_cve_2026_119977_default.kevAction
+        ],
+        recommendationOnly: options.audience !== "owner",
+        category: "vulnerability",
+        confidence: "high",
+        evidence: wp.version
+      }));
+    }
+    if (wp.version && wordpress87902Floor) {
+      extra.push(netFinding({
+        id: "WP_CVE_2026_87902",
+        severity: options.audience === "owner" ? "critical" : "high",
+        title: "Upgrade WordPress",
+        summary: `WordPress ${wp.version} is below ${wordpress87902Floor} on that release line. CVE-2026-87902 still applies to that line.`,
+        why: `${options.audience === "owner" ? "A confirmed WordPress version on the owner's scan is a critical deploy block." : "A visitor scan warns, because the visitor does not control the server."} ${wordpress_cve_2026_87902_default.knownExploited}`,
+        remediation: [
+          `Upgrade WordPress to ${wordpress87902Floor} or a later patch on that line.`,
+          wordpress_cve_2026_87902_default.kevAction
         ],
         recommendationOnly: options.audience !== "owner",
         category: "vulnerability",
@@ -4618,6 +4694,16 @@ async function scanUrl(input, options) {
         audience: options.audience,
         level: options.audience === "owner" ? "block" : "warn",
         mitigation: `Upgrade WordPress to ${wordpressFloor} or a later patch on that line.`
+      }] : [],
+      ...wp.version && wordpress87902Floor ? [{
+        advisoryId: wordpress_cve_2026_87902_default.id,
+        cves: [...wordpress_cve_2026_87902_default.cves],
+        component: "wordpress",
+        detectedVersion: wp.version,
+        status: "vulnerable",
+        audience: options.audience,
+        level: options.audience === "owner" ? "block" : "warn",
+        mitigation: `Upgrade WordPress to ${wordpress87902Floor} or a later patch on that line.`
       }] : []
     ],
     deps: []
