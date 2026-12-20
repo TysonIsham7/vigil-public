@@ -32,3 +32,9 @@ Dashboard values override `vercel.json`. Set the table above in the project sett
 - **Check URL** accepts a host or an http(s) URL. A host with no scheme is checked as https. Any other scheme is refused, and the address guard runs after that normalization. A refused address is not fetched.
 
 `GET /api/scan` only lists the two actions. It does not scan.
+
+## App hosting
+
+From the repository root, `node server.mjs` builds the function bundle when it is missing, serves this page, and handles `POST /api/scan`. The listen port is `PORT` (3000 when unset). The same address guard, page budget, deadline, and rate limit run inside that request.
+
+The published copy is the `host` directory. Its build is the scan bundle, this page, and `server.mjs`. Tests, fixtures, docs, and the pinned Mozilla CA file are not in that directory. The hosted process sets `VIGIL_CA=node` and reads Node's `tls.rootCertificates`. It writes the sample project at runtime from pieces, then scans that copy. The Vercel project for this demo stays the `apps/demo` directory and its own `vercel.json`.
