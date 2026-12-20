@@ -1,4 +1,4 @@
-import { assessKernel, assessKernelSharedFrag, curlAdvisory, curlAffected, goAdvisory, goMissingNovemberSecurityRelease, goMissingTrustFix, goNovemberAdvisory, kernelAdvisory, kernelSharedFragAdvisory, litellmAdvisory, nginxAdvisory, nginxMissingSecurityRelease, nodeAdvisory, nodeMissingSecurityRelease, pipAdvisory, pipMissingCertifiFix, pythonAdvisory, pythonMissingSecurityRelease, pythonVersionEvidence, uvMissingCertifiFix } from "@vigil/intel";
+import { assessKernel, assessKernelSharedFrag, curlAdvisory, curlAffected, curlDecemberAdvisory, curlMissingDecemberSecurityRelease, goAdvisory, goDecemberAdvisory, goMissingDecemberSecurityRelease, goMissingNovemberSecurityRelease, goMissingTrustFix, goNovemberAdvisory, kernelAdvisory, kernelSharedFragAdvisory, litellmAdvisory, nginxAdvisory, nginxDecemberAdvisory, nginxMissingDecemberSecurityRelease, nginxMissingSecurityRelease, nodeAdvisory, nodeDecemberAdvisory, nodeMissingDecemberSecurityRelease, nodeMissingSecurityRelease, pipAdvisory, pipMissingCertifiFix, pythonAdvisory, pythonMissingSecurityRelease, pythonVersionEvidence, uvMissingCertifiFix } from "@vigil/intel";
 import type { Finding } from "@vigil/core";
 import { dockerImageName, parseDockerImages, type ImageRef } from "./deps.js";
 import { netFinding } from "./finding.js";
@@ -41,6 +41,20 @@ export function assessToolchain(input: {
       evidence: node,
     }));
   }
+  if (node && nodeMissingDecemberSecurityRelease(node)) {
+    findings.push(netFinding({
+      id: "TOOLCHAIN_NODE_2026_12_09",
+      severity: "high",
+      title: "Local Node is below the 9 December 2026 security release",
+      summary: `Node ${node} is older than 22.24.0 on the 22 line, 24.24.0 on the 24 line, or 26.15.0 on the 26 line.`,
+      why: "Those three releases are the 9 December 2026 security releases. The bulletin rates the highest issue on each line HIGH. The October Brotli check is separate. A distributor may have backported a fix without changing this version string. This is a report about the machine running vigil doctor. It does not block a deploy.",
+      remediation: [nodeDecemberAdvisory.remediation],
+      recommendationOnly: true,
+      category: "toolchain",
+      file: "(local)",
+      evidence: node,
+    }));
+  }
   const curl = input.curlVersion ? versionToken(input.curlVersion) : undefined;
   if (curl && curlAffected(curl)) {
     findings.push(netFinding({
@@ -50,6 +64,20 @@ export function assessToolchain(input: {
       summary: `curl ${curl} is inside ${curlAdvisory.introduced} through the release before ${curlAdvisory.fixed}, and it is not one of the patched branches.`,
       why: "This is a report about the machine running vigil doctor. It does not block a deploy.",
       remediation: [curlAdvisory.remediation],
+      recommendationOnly: true,
+      category: "toolchain",
+      file: "(local)",
+      evidence: curl,
+    }));
+  }
+  if (curl && curlMissingDecemberSecurityRelease(curl)) {
+    findings.push(netFinding({
+      id: "TOOLCHAIN_CURL_2026_12_09",
+      severity: "medium",
+      title: "Local curl is below the 9 December 2026 security release",
+      summary: `curl ${curl} is inside a range fixed by curl 8.24.0, or by 8.20.3, 8.16.3, or 8.14.4 on those patch branches.`,
+      why: "curl 8.24.0 fixes 19 advisories. Five are severity Medium and the rest are Low. CVE-2026-92392 stays on its own check. This is a report about the machine running vigil doctor. It does not block a deploy.",
+      remediation: [curlDecemberAdvisory.remediation],
       recommendationOnly: true,
       category: "toolchain",
       file: "(local)",
@@ -66,6 +94,20 @@ export function assessToolchain(input: {
       summary: `nginx ${nginx ?? nginxRaw} is inside the range fixed by 1.31.7 on the mainline and 1.30.6 on the 1.30 line.`,
       why: "Those releases fix five medium worker issues, including a buffer overflow, HTTP/3 request-body injection, and TLS session-ticket forgery. This is a report about the machine running vigil doctor. It does not probe a remote server and it does not block a deploy.",
       remediation: [nginxAdvisory.remediation],
+      recommendationOnly: true,
+      category: "toolchain",
+      file: "(local)",
+      evidence: nginx ?? nginxRaw,
+    }));
+  }
+  if (nginxRaw && nginxMissingDecemberSecurityRelease(nginxRaw)) {
+    findings.push(netFinding({
+      id: "TOOLCHAIN_NGINX_2026_12_09",
+      severity: "high",
+      title: "Local nginx is below the 9 December 2026 security release",
+      summary: `nginx ${nginx ?? nginxRaw} is older than 1.31.11 and is not on a patched 1.30.9 line.`,
+      why: "nginx 1.31.11 and 1.30.9 fix six worker issues. NVD lists those identifiers and has no CPE. A distributor may have backported a fix without changing this version string. This is a report about the machine running vigil doctor. It does not probe a remote server and it does not block a deploy.",
+      remediation: [nginxDecemberAdvisory.remediation],
       recommendationOnly: true,
       category: "toolchain",
       file: "(local)",
@@ -95,6 +137,20 @@ export function assessToolchain(input: {
       summary: `Go ${go} is older than 1.27.4 and is not on a patched 1.26.11 line.`,
       why: "Go 1.27.4 and 1.26.11 include 12 security fixes in cgo, the go command, the compiler, the linker, and net/http. NVD lists those identifiers and has no CPE. A distributor may have backported a fix without changing this version string. This is a report about the machine running vigil doctor. It does not block a deploy.",
       remediation: [goNovemberAdvisory.remediation],
+      recommendationOnly: true,
+      category: "toolchain",
+      file: "(local)",
+      evidence: go,
+    }));
+  }
+  if (go && goMissingDecemberSecurityRelease(go)) {
+    findings.push(netFinding({
+      id: "TOOLCHAIN_GO_2026_12_08",
+      severity: "high",
+      title: "Local Go is below the 8 December 2026 security release",
+      summary: `Go ${go} is older than 1.27.5 and is not on a patched 1.26.12 line.`,
+      why: "Go 1.27.5 and 1.26.12 include security fixes. The oss-security announcement names six CVE ids, and the NVD recent feed does not list them yet. The eMudhra floors and the 10 November floors stay where they are. A distributor may have backported a fix without changing this version string. This is a report about the machine running vigil doctor. It does not block a deploy.",
+      remediation: [goDecemberAdvisory.remediation],
       recommendationOnly: true,
       category: "toolchain",
       file: "(local)",
@@ -155,11 +211,13 @@ export function assessToolchain(input: {
   findings.push(...trustStoreFindings(input.trustBundles ?? []));
   for (const image of input.images ?? []) {
     const tag = versionToken(image.tag) ?? image.tag;
-    const curlImage = /curl/i.test(image.image) && tag && curlAffected(tag);
-    const goImage = /golang|^go(?::|\/)/i.test(image.image) && tag && goMissingNovemberSecurityRelease(tag);
-    const nginxImage = isNginxImage(image.image) && nginxMissingSecurityRelease(image.tag);
+    const curlDecemberImage = /curl/i.test(image.image) && tag && curlMissingDecemberSecurityRelease(tag);
+    const curlImage = curlDecemberImage || (/curl/i.test(image.image) && tag && curlAffected(tag));
+    const goImage = /golang|^go(?::|\/)/i.test(image.image) && tag && goMissingDecemberSecurityRelease(tag);
+    const nginxOctober = isNginxImage(image.image) && nginxMissingSecurityRelease(image.tag);
+    const nginxDecember = isNginxImage(image.image) && nginxMissingDecemberSecurityRelease(image.tag);
     const pythonImage = dockerImageName(image.image) === "python" && image.tag !== "" && pythonMissingSecurityRelease(image.tag);
-    if (curlImage || goImage || nginxImage) {
+    if (curlImage || goImage || nginxOctober || nginxDecember) {
       const kind = curlImage ? "a curl" : goImage ? "a Go" : "an nginx";
       findings.push(netFinding({
         id: "TOOLCHAIN_IMAGE",
@@ -167,7 +225,7 @@ export function assessToolchain(input: {
         title: "Container base image is missing a toolchain fix",
         summary: `${image.image} matches ${kind} advisory range.`,
         why: "Doctor reports the image. It does not build or run it.",
-        remediation: [curlImage ? curlAdvisory.remediation : goImage ? goNovemberAdvisory.remediation : nginxAdvisory.remediation],
+        remediation: [curlImage ? (curlDecemberImage ? curlDecemberAdvisory.remediation : curlAdvisory.remediation) : goImage ? goDecemberAdvisory.remediation : nginxDecember ? nginxDecemberAdvisory.remediation : nginxAdvisory.remediation],
         recommendationOnly: true,
         category: "toolchain",
         file: image.source,

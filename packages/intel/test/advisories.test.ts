@@ -7,14 +7,18 @@ import {
   clickhouseAdvisory,
   collaboraCodeAdvisory,
   curlAffected,
+  curlMissingDecemberSecurityRelease,
   evaluatePhp,
+  goMissingDecemberSecurityRelease,
   goMissingNovemberSecurityRelease,
   goMissingTrustFix,
   isCompromisedAxios,
   isCompromisedLitellm,
   isVulnerableMcpSdk,
+  nginxMissingDecemberSecurityRelease,
   nginxMissingSecurityRelease,
   nodeAdvisory,
+  nodeMissingDecemberSecurityRelease,
   nodeMissingSecurityRelease,
   pythonMissingSecurityRelease,
   litellmImage,
@@ -143,6 +147,18 @@ describe("advisories", () => {
     expect(curlAffected("8.20.2")).toBe(false);
     expect(curlAffected("8.22.0")).toBe(true);
     expect(curlAffected("8.23.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.5.0")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("7.16.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("7.16.1")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.14.3")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.14.4")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.16.2")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.16.3")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.20.2")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.20.3")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.23.0")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.24.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("9.0.0")).toBe(false);
   });
 
   it("flags Node builds below the October 2026 security release", () => {
@@ -158,6 +174,14 @@ describe("advisories", () => {
     expect(nodeMissingSecurityRelease("25.0.0")).toBe(true);
     expect(nodeMissingSecurityRelease("20.19.0")).toBe(true);
     expect(nodeMissingSecurityRelease("27.0.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("22.23.4")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("22.24.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("24.23.0")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("24.24.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("26.14.0")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("26.15.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("27.0.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("20.19.0")).toBe(true);
     expect(nodeAdvisory.knownExploited).toMatch(/27 October 2026/);
     expect(nodeAdvisory.knownExploited).toMatch(/2026\.10\.27/);
     expect(nodeAdvisory.knownExploited).toMatch(/CVE-2026-111497/);
@@ -182,6 +206,23 @@ describe("advisories", () => {
     expect(nginxMissingSecurityRelease("1.32.0")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.28")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.29")).toBe(true);
+  });
+
+  it("flags nginx builds below the 9 December 2026 security release without moving the October floors", () => {
+    expect(nginxMissingDecemberSecurityRelease("1.31.10")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.31.11")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31.7")).toBe(true);
+    expect(nginxMissingSecurityRelease("1.31.7")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30.8")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.30.9")).toBe(false);
+    expect(nginxMissingSecurityRelease("1.30.8")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30-alpine")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.29.4")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.44")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.43")).toBe(false);
+    expect(nginxMissingSecurityRelease("0.7.43")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.32.0")).toBe(false);
   });
 
   it("flags CPython below the 26 October 2026 floors without padding or swallowing a pre-release", () => {
@@ -241,6 +282,12 @@ describe("advisories", () => {
     expect(goMissingNovemberSecurityRelease("1.26.11")).toBe(false);
     expect(goMissingNovemberSecurityRelease("1.22.2")).toBe(true);
     expect(goMissingNovemberSecurityRelease("1.28.0")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.27.4")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.27.5")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.26.11")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.26.12")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.25.14")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.28.0")).toBe(false);
     expect(goMissingTrustFix("1.27.3")).toBe(false);
   });
 
