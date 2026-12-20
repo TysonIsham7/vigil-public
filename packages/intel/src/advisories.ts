@@ -3,7 +3,9 @@ import axiosAdvisory from "../advisories/axios-2026-03-31.json" with { type: "js
 import clickhouseAdvisory from "../advisories/clickhouse-cve-2026-116366.json" with { type: "json" };
 import collaboraCodeAdvisory from "../advisories/collabora-code-cve-2026-110447.json" with { type: "json" };
 import curlAdvisory from "../advisories/curl-cve-2026-92392.json" with { type: "json" };
+import curlDecemberAdvisory from "../advisories/curl-2026-12-09.json" with { type: "json" };
 import goAdvisory from "../advisories/go-1.27.3-emudhra.json" with { type: "json" };
+import goDecemberAdvisory from "../advisories/go-1.27.5.json" with { type: "json" };
 import goNovemberAdvisory from "../advisories/go-1.27.4.json" with { type: "json" };
 import kernelAdvisory from "../advisories/kernel-cve-2026-99999.json" with { type: "json" };
 import kernelSharedFragAdvisory from "../advisories/kernel-cve-2026-46300.json" with { type: "json" };
@@ -12,6 +14,7 @@ import lmdeployAdvisory from "../advisories/lmdeploy-cve-2026-119706.json" with 
 import mcpSdkAdvisory from "../advisories/mcp-sdk-1.32.0.json" with { type: "json" };
 import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
+import nodeDecemberAdvisory from "../advisories/node-2026-12-09.json" with { type: "json" };
 import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "json" };
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
 import pipAdvisory from "../advisories/pip-26.2.2-emudhra.json" with { type: "json" };
@@ -24,7 +27,9 @@ export {
   clickhouseAdvisory,
   collaboraCodeAdvisory,
   curlAdvisory,
+  curlDecemberAdvisory,
   goAdvisory,
+  goDecemberAdvisory,
   goNovemberAdvisory,
   kernelAdvisory,
   kernelSharedFragAdvisory,
@@ -33,6 +38,7 @@ export {
   mcpSdkAdvisory,
   nginxAdvisory,
   nodeAdvisory,
+  nodeDecemberAdvisory,
   phpAdvisory,
   phpSessionAdvisory,
   pipAdvisory,
@@ -318,6 +324,19 @@ export function curlAffected(version: string): boolean {
   return true;
 }
 
+/** True when this curl build falls in a 9 December 2026 affected range. This is not the CVE-2026-92392 check. */
+export function curlMissingDecemberSecurityRelease(version: string): boolean {
+  const parsed = parseVersion(version);
+  if (!parsed) return false;
+  for (const range of curlDecemberAdvisory.ranges) {
+    const introduced = parseVersion(range.introduced);
+    const fixed = parseVersion(range.fixed);
+    if (!introduced || !fixed) continue;
+    if (cmpVersion(parsed, introduced) >= 0 && cmpVersion(parsed, fixed) < 0) return true;
+  }
+  return false;
+}
+
 /** True when this Node is below the patched release on its line, or is not one of those lines. */
 export function nodeMissingSecurityRelease(version: string): boolean {
   const parsed = parseVersion(version.replace(/^v/, ""));
@@ -325,6 +344,16 @@ export function nodeMissingSecurityRelease(version: string): boolean {
   const line = nodeAdvisory.fixedLines.find((item) => item.major === parsed[0]);
   if (line) return cmpVersion(parsed, [line.major, line.minor, line.patch]) < 0;
   const newest = nodeAdvisory.fixedLines.reduce((best, item) => (item.major > best.major ? item : best));
+  return parsed[0] < newest.major;
+}
+
+/** True below Node 22.24.0, 24.24.0, or 26.15.0 on those lines. Node 27 and newer are not compared. This is not the October check. */
+export function nodeMissingDecemberSecurityRelease(version: string): boolean {
+  const parsed = parseVersion(version.replace(/^v/, ""));
+  if (!parsed) return false;
+  const line = nodeDecemberAdvisory.fixedLines.find((item) => item.major === parsed[0]);
+  if (line) return cmpVersion(parsed, [line.major, line.minor, line.patch]) < 0;
+  const newest = nodeDecemberAdvisory.fixedLines.reduce((best, item) => (item.major > best.major ? item : best));
   return parsed[0] < newest.major;
 }
 
@@ -446,6 +475,20 @@ export function goMissingNovemberSecurityRelease(version: string): boolean {
     }
   }
   const newest = goNovemberAdvisory.fixedLines[0];
+  if (!newest) return false;
+  return cmpVersion(parsed, [newest.major, newest.minor, newest.patch]) < 0;
+}
+
+/** True below Go 1.27.5, or below 1.26.12 on the 1.26 line. This is not the eMudhra check or the 10 November check. */
+export function goMissingDecemberSecurityRelease(version: string): boolean {
+  const parsed = parseVersion(version.replace(/^go/, ""));
+  if (!parsed) return false;
+  for (const line of goDecemberAdvisory.fixedLines) {
+    if (parsed[0] === line.major && parsed[1] === line.minor) {
+      return (parsed[2] ?? 0) < line.patch;
+    }
+  }
+  const newest = goDecemberAdvisory.fixedLines[0];
   if (!newest) return false;
   return cmpVersion(parsed, [newest.major, newest.minor, newest.patch]) < 0;
 }
