@@ -191,27 +191,39 @@ function stripTags(input: string, replacement: string): string {
 }
 
 function decodeHtmlOnce(input: string, cap: number): string {
-  let out = "";
-  for (let i = 0; i < input.length && out.length < cap; i += 1) {
+  const parts: string[] = [];
+  let size = 0;
+  let i = 0;
+  while (i < input.length && size < cap) {
     if (input[i] !== "&") {
-      out += input[i];
+      let end = i + 1;
+      while (end < input.length && input[end] !== "&" && size + (end - i) < cap) end += 1;
+      const take = Math.min(end - i, cap - size);
+      parts.push(input.slice(i, i + take));
+      size += take;
+      i += take;
       continue;
     }
     const semi = input.indexOf(";", i + 1);
     if (semi === -1 || semi - i > 32) {
-      out += "&";
+      parts.push("&");
+      size += 1;
+      i += 1;
       continue;
     }
     const decoded = decodeEntity(input.slice(i + 1, semi));
     if (decoded === null) {
-      out += "&";
+      parts.push("&");
+      size += 1;
+      i += 1;
       continue;
     }
-    if (out.length + decoded.length > cap) return out;
-    out += decoded;
-    i = semi;
+    if (size + decoded.length > cap) return parts.join("");
+    parts.push(decoded);
+    size += decoded.length;
+    i = semi + 1;
   }
-  return out;
+  return parts.join("");
 }
 
 function decodeEntity(token: string): string | null {
@@ -232,17 +244,25 @@ function codePoint(code: number): string | null {
 }
 
 function percentDecodeOnce(input: string, cap: number): string {
-  let out = "";
-  for (let i = 0; i < input.length && out.length < cap; i += 1) {
+  const parts: string[] = [];
+  let size = 0;
+  let i = 0;
+  while (i < input.length && size < cap) {
     const hex = input.slice(i + 1, i + 3);
     if (input[i] === "%" && /^[0-9a-fA-F]{2}$/.test(hex)) {
-      out += String.fromCharCode(Number.parseInt(hex, 16));
-      i += 2;
+      parts.push(String.fromCharCode(Number.parseInt(hex, 16)));
+      size += 1;
+      i += 3;
       continue;
     }
-    out += input[i];
+    let end = i + 1;
+    while (end < input.length && input[end] !== "%" && size + (end - i) < cap) end += 1;
+    const take = Math.min(end - i, cap - size);
+    parts.push(input.slice(i, i + take));
+    size += take;
+    i += take;
   }
-  return out;
+  return parts.join("");
 }
 
 function attr(source: string, name: string): string {

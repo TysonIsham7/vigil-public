@@ -32,6 +32,7 @@ const data = catalog as {
 const domainById = new Map(data.domains.map((domain) => [domain.id, domain]));
 const functionById = new Map(data.nistFunctions.map((entry) => [entry.id, entry]));
 const cisByControl = new Map(data.cisControls.map((entry) => [entry.control, entry]));
+const taxonomyCache = new Map<string, FindingTaxonomy>();
 
 export function taxonomyDomains(): { id: TaxonomyDomainId; label: string; scope: string }[] {
   return TAXONOMY_DOMAIN_IDS.map((id) => {
@@ -50,6 +51,8 @@ export function catalogRuleIds(): string[] {
 }
 
 export function taxonomyFor(ruleId: string): FindingTaxonomy {
+  const cached = taxonomyCache.get(ruleId);
+  if (cached) return cached;
   const rule = data.rules[ruleId];
   if (!rule) throw new Error(`Rule ${ruleId} has no taxonomy entry in the rule catalog`);
   const domain = domainById.get(rule.domain);
@@ -71,7 +74,7 @@ export function taxonomyFor(ruleId: string): FindingTaxonomy {
       ...(rule.cis.safeguardTitle ? { safeguardTitle: rule.cis.safeguardTitle } : {}),
     };
   }
-  return {
+  const taxonomy: FindingTaxonomy = {
     domain: domain.id,
     domainLabel: domain.label,
     nistCsf: {
@@ -82,6 +85,8 @@ export function taxonomyFor(ruleId: string): FindingTaxonomy {
     },
     cis,
   };
+  taxonomyCache.set(ruleId, taxonomy);
+  return taxonomy;
 }
 
 export function createFinding(

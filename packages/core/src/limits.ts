@@ -1,5 +1,5 @@
 import { DEFAULT_LIMITS, type ScanLimits, type SourceFile } from "./types.js";
-import { utf8Encode } from "./utf8.js";
+import { utf8ByteLength } from "./utf8.js";
 
 /**
  * Budget for `vigil gate` only. `vigil scan` keeps DEFAULT_LIMITS, including
@@ -60,5 +60,5 @@ export function prepareFiles(files: SourceFile[], limits: ScanLimits = DEFAULT_L
 }
 
 function byteLength(content: string): number {
-  return utf8Encode(content).byteLength;
+  return utf8ByteLength(content);
 }
