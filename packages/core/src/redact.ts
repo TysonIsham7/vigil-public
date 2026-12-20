@@ -29,19 +29,34 @@ const SECRET_PATTERNS: { pattern: RegExp; replace: (match: string) => string }[]
 
 export function redactEvidence(line: string): string {
   let out = line.trim();
-  for (const rule of SECRET_PATTERNS) {
-    out = out.replace(rule.pattern, (match) => rule.replace(match));
+  if (out.includes("BEGIN") || out.includes("AKIA") || out.includes("sk_live_") || out.includes("sk-") || out.includes("ghp_")) {
+    for (const rule of SECRET_PATTERNS) {
+      rule.pattern.lastIndex = 0;
+      out = out.replace(rule.pattern, (match) => rule.replace(match));
+    }
   }
-  out = out.replace(DSN_URI, () => "[redacted connection string]");
-  out = out.replace(USERINFO_URI, () => "[redacted connection string]");
-  out = out.replace(CONNECTION_STRING, (match) => (
-    /(?:password|pwd|user\s*id|uid)\s*=/i.test(match) ? "[redacted connection string]" : match
-  ));
-  out = out.replace(CREDENTIAL_ASSIGNMENT, (_all, prefix: string) => `${prefix}[redacted]`);
-  out = out.replace(
-    /((?:api_key|secret_key|auth_token|bearer)\s*[:=]\s*['"])[^'"]{8,}(['"])/gi,
-    (_all, prefix: string, suffix: string) => `${prefix}${"*".repeat(8)}${suffix}`,
-  );
+  if (out.includes("://")) {
+    DSN_URI.lastIndex = 0;
+    USERINFO_URI.lastIndex = 0;
+    out = out.replace(DSN_URI, () => "[redacted connection string]");
+    out = out.replace(USERINFO_URI, () => "[redacted connection string]");
+  }
+  if (out.includes("=") && out.includes(";")) {
+    CONNECTION_STRING.lastIndex = 0;
+    out = out.replace(CONNECTION_STRING, (match) => (
+      /(?:password|pwd|user\s*id|uid)\s*=/i.test(match) ? "[redacted connection string]" : match
+    ));
+  }
+  if (/(?:password|pwd|user\s*id|uid)\s*=/i.test(out)) {
+    CREDENTIAL_ASSIGNMENT.lastIndex = 0;
+    out = out.replace(CREDENTIAL_ASSIGNMENT, (_all, prefix: string) => `${prefix}[redacted]`);
+  }
+  if (/(?:api_key|secret_key|auth_token|bearer)\s*[:=]\s*['"]/i.test(out)) {
+    out = out.replace(
+      /((?:api_key|secret_key|auth_token|bearer)\s*[:=]\s*['"])[^'"]{8,}(['"])/gi,
+      (_all, prefix: string, suffix: string) => `${prefix}${"*".repeat(8)}${suffix}`,
+    );
+  }
   if (out.length > 180) out = `${out.slice(0, 177)}...`;
   return out;
 }

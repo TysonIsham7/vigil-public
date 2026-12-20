@@ -288,8 +288,51 @@ function emit(rule: RuleMeta, file: string, line: number, evidence: string): Fin
   });
 }
 
+function includesIgnoreCase(haystack: string, needle: string): boolean {
+  return haystack.toLowerCase().includes(needle.toLowerCase());
+}
+
+function lineMayMatch(line: string): boolean {
+  if (
+    line.includes(".innerHTML") ||
+    line.includes(".outerHTML") ||
+    line.includes("insertAdjacentHTML") ||
+    line.includes("document.write") ||
+    line.includes("eval") ||
+    line.includes("Function") ||
+    line.includes("setTimeout") ||
+    line.includes("setInterval") ||
+    line.includes("location") ||
+    line.includes("AKIA") ||
+    line.includes("PRIVATE KEY") ||
+    line.includes("sk_live_") ||
+    line.includes("sk-") ||
+    line.includes("ghp_") ||
+    line.includes("dangerouslySetInnerHTML") ||
+    line.includes("__proto__") ||
+    line.includes("constructor") ||
+    line.includes("document.cookie") ||
+    line.includes("postMessage") ||
+    /\son[a-z]{3,}\s*=/i.test(line)
+  ) {
+    return true;
+  }
+  const lower = line.toLowerCase();
+  return (
+    lower.includes("javascript:") ||
+    lower.includes("api_key") ||
+    lower.includes("secret_key") ||
+    lower.includes("auth_token") ||
+    lower.includes("bearer") ||
+    lower.includes("http://") ||
+    lower.includes("localstorage") ||
+    lower.includes("sessionstorage") ||
+    lower.includes("content-security-policy")
+  );
+}
+
 function isHtmlDocument(filename: string, content: string): boolean {
-  if (/\.(html?|xhtml)$/i.test(filename)) return true;
+  if (HTML_FILE.test(filename)) return true;
   const head = content.slice(0, 500).toLowerCase();
   return head.includes("<!doctype html") || head.includes("<html");
 }
@@ -298,6 +341,27 @@ const REDIRECT =
   /(?:window\.)?location(?:\.href)?\s*=|(?:window\.)?location\.(?:assign|replace)\s*\(/;
 const REDIRECT_SOURCE =
   /searchParams|(?:location|window\.location)\.(?:hash|search)|req\.(?:query|body|params)|request\.(?:query|body|params)|URLSearchParams|(?:^|[^\w.])(?:query|hash|params)\b/;
+const EVAL_CALL = /\beval\s*\(|new\s+Function\s*\(/;
+const STRING_TIMER = /set(?:Timeout|Interval)\s*\(\s*['"`]/;
+const INLINE_HANDLER = /<[^>]*\son[a-z]{3,}\s*=/i;
+const JAVASCRIPT_URI = /(?:href|src|action|formaction)\s*=\s*['"]?\s*javascript:/i;
+const AWS_KEY = /AKIA[0-9A-Z]{16}/;
+const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
+const STRIPE_LIVE = /sk_live_[A-Za-z0-9]+/;
+const OPENAI_KEY = /sk-[A-Za-z0-9_-]{20,}/;
+const GITHUB_PAT = /ghp_[A-Za-z0-9]+/;
+const GENERIC_SECRET = /(?:api_key|secret_key|auth_token|bearer)\s*[:=]\s*['"][^'"]{20,}['"]/i;
+const DANGEROUS_HTML = /dangerouslySetInnerHTML/;
+const PROTO_WRITE = /__proto__\s*=|__proto__\s*\.\w+\s*=|__proto__\s*\]\s*=|constructor\s*\[\s*['"]prototype['"]\s*\]\s*=/;
+const MIXED_HTTP = /(?:src|href|action|formaction)\s*=\s*['"]http:\/\//i;
+const COOKIE_WRITE = /document\.cookie\s*=/;
+const COOKIE_SECURE = /secure/i;
+const STORAGE_SET = /(?:localStorage|sessionStorage)\.setItem\(\s*['"][^'"]*(?:token|secret|password|api[_-]?key)/i;
+const STORAGE_PROP = /(?:localStorage|sessionStorage)\.(?:token|secret|password|api[_-]?key)\w*\s*=/i;
+const CSP_HEADER = /content-security-policy/i;
+const CSP_UNSAFE = /unsafe-(?:inline|eval)/i;
+const POSTMESSAGE_STAR = /postMessage\s*\([^)]*['"]\*['"]/;
+const HTML_FILE = /\.(html?|xhtml)$/i;
 
 export function scanSource(filename: string, content: string, options?: { liveCsp?: boolean }): Finding[] {
   const findings: Finding[] = [];
@@ -311,40 +375,52 @@ export function scanSource(filename: string, content: string, options?: { liveCs
 
   for (const row of visibleLines(content)) {
     const line = row.code;
-    if (SINK.test(line)) {
+    if (!lineMayMatch(line)) continue;
+    if (
+      (line.includes(".innerHTML") || line.includes(".outerHTML") || line.includes("insertAdjacentHTML") || line.includes("document.write"))
+      && SINK.test(line)
+    ) {
       add(UNTRUSTED.test(line) ? RULES.unsafeSink : RULES.literalSink, row.lineNo, line);
     }
-    if (/\beval\s*\(|new\s+Function\s*\(/.test(line) || /set(?:Timeout|Interval)\s*\(\s*['"`]/.test(line)) {
+    if (
+      (line.includes("eval") || line.includes("Function") || line.includes("setTimeout") || line.includes("setInterval"))
+      && (EVAL_CALL.test(line) || STRING_TIMER.test(line))
+    ) {
       add(RULES.evalRule, row.lineNo, line);
     }
-    if (/<[^>]*\son[a-z]{3,}\s*=/i.test(line)) add(RULES.inlineHandler, row.lineNo, line);
-    if (/(?:href|src|action|formaction)\s*=\s*['"]?\s*javascript:/i.test(line)) add(RULES.javascriptUri, row.lineNo, line);
-    if (REDIRECT.test(line) && REDIRECT_SOURCE.test(line)) add(RULES.openRedirect, row.lineNo, line);
-    if (/AKIA[0-9A-Z]{16}/.test(line)) add(RULES.aws, row.lineNo, line);
-    if (/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/.test(line)) add(RULES.privateKey, row.lineNo, line);
-    if (/sk_live_[A-Za-z0-9]+/.test(line)) add(RULES.stripe, row.lineNo, line);
-    if (/sk-[A-Za-z0-9_-]{20,}/.test(line)) add(RULES.openai, row.lineNo, line);
-    if (/ghp_[A-Za-z0-9]+/.test(line)) add(RULES.github, row.lineNo, line);
-    if (/(?:api_key|secret_key|auth_token|bearer)\s*[:=]\s*['"][^'"]{20,}['"]/i.test(line)) {
+    if (INLINE_HANDLER.test(line)) add(RULES.inlineHandler, row.lineNo, line);
+    if (includesIgnoreCase(line, "javascript:") && JAVASCRIPT_URI.test(line)) add(RULES.javascriptUri, row.lineNo, line);
+    if (line.includes("location") && REDIRECT.test(line) && REDIRECT_SOURCE.test(line)) add(RULES.openRedirect, row.lineNo, line);
+    if (line.includes("AKIA") && AWS_KEY.test(line)) add(RULES.aws, row.lineNo, line);
+    if (line.includes("PRIVATE KEY") && PRIVATE_KEY.test(line)) add(RULES.privateKey, row.lineNo, line);
+    if (line.includes("sk_live_") && STRIPE_LIVE.test(line)) add(RULES.stripe, row.lineNo, line);
+    if (line.includes("sk-") && OPENAI_KEY.test(line)) add(RULES.openai, row.lineNo, line);
+    if (line.includes("ghp_") && GITHUB_PAT.test(line)) add(RULES.github, row.lineNo, line);
+    if (
+      (includesIgnoreCase(line, "api_key") || includesIgnoreCase(line, "secret_key") || includesIgnoreCase(line, "auth_token") || includesIgnoreCase(line, "bearer"))
+      && GENERIC_SECRET.test(line)
+    ) {
       add(RULES.generic, row.lineNo, line);
     }
-    if (/dangerouslySetInnerHTML/.test(line)) add(RULES.dangerousHtml, row.lineNo, line);
-    if (/__proto__\s*=|__proto__\s*\.\w+\s*=|__proto__\s*\]\s*=|constructor\s*\[\s*['"]prototype['"]\s*\]\s*=/.test(line)) {
+    if (line.includes("dangerouslySetInnerHTML") && DANGEROUS_HTML.test(line)) add(RULES.dangerousHtml, row.lineNo, line);
+    if ((line.includes("__proto__") || line.includes("constructor")) && PROTO_WRITE.test(line)) {
       add(RULES.proto, row.lineNo, line);
     }
-    if (/(?:src|href|action|formaction)\s*=\s*['"]http:\/\//i.test(line)) add(RULES.mixed, row.lineNo, line);
-    if (/document\.cookie\s*=/.test(line) && !/secure/i.test(line)) add(RULES.cookieWrite, row.lineNo, line);
+    if (includesIgnoreCase(line, "http://") && MIXED_HTTP.test(line)) add(RULES.mixed, row.lineNo, line);
+    if (line.includes("document.cookie") && COOKIE_WRITE.test(line) && !COOKIE_SECURE.test(line)) add(RULES.cookieWrite, row.lineNo, line);
     if (
-      /(?:localStorage|sessionStorage)\.setItem\(\s*['"][^'"]*(?:token|secret|password|api[_-]?key)/i.test(line) ||
-      /(?:localStorage|sessionStorage)\.(?:token|secret|password|api[_-]?key)\w*\s*=/i.test(line)
+      (includesIgnoreCase(line, "localStorage") || includesIgnoreCase(line, "sessionStorage"))
+      && (STORAGE_SET.test(line) || STORAGE_PROP.test(line))
     ) {
       add(RULES.storage, row.lineNo, line);
     }
-    if (/content-security-policy/i.test(line) && /unsafe-(?:inline|eval)/i.test(line)) add(RULES.cspWeak, row.lineNo, line);
-    if (/postMessage\s*\([^)]*['"]\*['"]/.test(line)) add(RULES.postMessage, row.lineNo, line);
+    if (includesIgnoreCase(line, "content-security-policy") && CSP_HEADER.test(line) && CSP_UNSAFE.test(line)) {
+      add(RULES.cspWeak, row.lineNo, line);
+    }
+    if (line.includes("postMessage") && POSTMESSAGE_STAR.test(line)) add(RULES.postMessage, row.lineNo, line);
   }
 
-  if (isHtmlDocument(filename, content) && !options?.liveCsp && !/content-security-policy/i.test(content)) {
+  if (isHtmlDocument(filename, content) && !options?.liveCsp && !CSP_HEADER.test(content)) {
     add(RULES.cspMissing, 1, filename);
   }
   return findings;

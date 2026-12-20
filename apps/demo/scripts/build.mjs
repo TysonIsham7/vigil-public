@@ -16,6 +16,7 @@ await build({
   format: "esm",
   outfile,
   legalComments: "none",
+  minify: true,
   logLevel: "info",
 });
 

@@ -11,7 +11,7 @@ import {
   urlScanGroups,
   type AddressLookup,
 } from "@vigil/netcheck";
-import { collectFiles } from "../../cli/src/files.js";
+import { collectPathFiles as collectFiles } from "../../cli/src/files-walk.js";
 import { formatHuman } from "../../cli/src/format.js";
 import { fixtureDir } from "./fixture.js";
 import { assertPublicHttpUrl } from "./guard.js";
