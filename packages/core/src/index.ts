@@ -105,7 +105,7 @@ export {
   isIpLiteral,
   parseIPv4,
 } from "./ssrf.js";
-export { utf8Encode, wipe } from "./utf8.js";
+export { utf8ByteLength, utf8Encode, wipe } from "./utf8.js";
 export {
   AGENT_TEXT_CAP,
   AGENT_WINDOW,
