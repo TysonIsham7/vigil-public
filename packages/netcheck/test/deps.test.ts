@@ -40,6 +40,32 @@ describe("lockfiles and OSV", () => {
     expect(findings.some((finding) => finding.id === "DEP_LITELLM_COMPROMISED")).toBe(true);
   });
 
+  it("blocks exact React, Next.js, Vite, prefab-ui, and LiteLLM CVE pins", () => {
+    const { findings } = dependencyFindings([
+      { ecosystem: "npm", name: "react-server-dom-webpack", version: "19.2.8", source: "package-lock.json" },
+      { ecosystem: "npm", name: "react-server-dom-webpack", version: "19.2.9", source: "package-lock.json" },
+      { ecosystem: "npm", name: "next", version: "15.5.27", source: "package-lock.json" },
+      { ecosystem: "npm", name: "next", version: "16.5.2", source: "package-lock.json" },
+      { ecosystem: "npm", name: "vite", version: "6.4.5", source: "package-lock.json" },
+      { ecosystem: "npm", name: "vite", version: "6.4.6", source: "package-lock.json" },
+      { ecosystem: "PyPI", name: "prefab-ui", version: "0.20.2", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "prefab-ui", version: "0.21.0", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "litellm", version: "1.83.9", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "litellm", version: "1.83.10", source: "requirements.txt" },
+    ], { hits: [] });
+    expect(findings.some((finding) => finding.id === "DEP_REACT_RSC" && finding.evidence === "react-server-dom-webpack@19.2.8")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "react-server-dom-webpack@19.2.9")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_NEXTJS" && finding.evidence === "next@15.5.27")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "next@16.5.2")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_VITE" && finding.evidence === "vite@6.4.5")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "vite@6.4.6")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_PREFAB_UI" && finding.evidence === "prefab-ui@0.20.2")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "prefab-ui@0.21.0")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_CVE_2026_40217" && finding.evidence === "litellm@1.83.9")).toBe(true);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_CVE_2026_40217" && finding.evidence === "litellm@1.83.10")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_COMPROMISED" && finding.evidence === "litellm@1.83.9")).toBe(false);
+  });
+
   it("blocks the exact LiteLLM pin and keeps OSV as a recommendation", () => {
     const { findings } = dependencyFindings(packages, {
       hits: [{ pkg: packages.find((pkg) => pkg.name === "requests")!, ids: ["PYSEC-1"], high: true }],
