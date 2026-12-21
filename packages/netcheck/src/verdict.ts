@@ -1,5 +1,5 @@
 import { NAV_BUDGET_MS, UrlRejected, headerFindings, inspectUrl, tlsRecommendation, type GateSignal } from "@vigil/core";
-import { INTEL_VERSION, assessSite, classifyPhpExposure, evaluatePhp, phpAdvisory, phpSessionProgressNote, wordpressCoreAdvisory, wordpressCoreFixedRelease, wordpressSignals } from "@vigil/intel";
+import { INTEL_VERSION, PHP_DECEMBER_2026_ID, assessSite, classifyPhpExposure, evaluatePhp, phpAdvisory, phpDecemberSummary, phpMissingDecemberRelease, phpMissingNovemberSecurityRelease, phpSessionProgressNote, wordpress87902Advisory, wordpress87902FixedRelease, wordpressCoreAdvisory, wordpressCoreFixedRelease, wordpressSignals } from "@vigil/intel";
 import { anchorSpkiHashes, readMozillaPem } from "./bundle.js";
 import {
   connectCertificateChain,
@@ -138,20 +138,30 @@ function assemble(
       recommendationOnly: php.recommendationOnly,
       title: php.status === "vulnerable" ? "Upgrade PHP" : "PHP detected without a version",
       summary: php.version
-        ? `Upgrade PHP. PHP ${php.version} is below the fixed release. session.upload_progress.enabled=0 is only a partial mitigation for one path of CVE-2026-109619. CVE-2026-115560 still has no patched release. ${phpAdvisory.knownExploited}`
-        : "The response looks like PHP, but no PHP/x.y.z version was disclosed. Upgrade PHP if this server runs it. CVE-2026-115560 still has no patched release.",
+        ? `Upgrade PHP. PHP ${php.version} is below the fixed release. session.upload_progress.enabled=0 is only a partial mitigation for one path of CVE-2026-109619. CVE-2026-115560 is fixed in the 19 November 2026 releases. ${phpAdvisory.knownExploited}`
+        : "The response looks like PHP, but no PHP/x.y.z version was disclosed. Upgrade PHP if this server runs it. CVE-2026-115560 is fixed in the 19 November 2026 releases.",
       confidence: php.version ? "high" : "medium",
     });
   }
-  if (php.status === "fixed") {
+  if (php.version && phpMissingDecemberRelease(php.version)) {
+    signals.push({
+      id: PHP_DECEMBER_2026_ID,
+      severity: "high",
+      recommendationOnly: true,
+      title: "PHP security release, 17 December 2026",
+      summary: phpDecemberSummary(php.version),
+      confidence: "high",
+    });
+  }
+  if (php.status === "fixed" && php.version && phpMissingNovemberSecurityRelease(php.version)) {
     const note = phpSessionProgressNote(php.version);
     signals.push({
       id: note.id,
-      severity: "informational",
+      severity: "high",
       recommendationOnly: true,
       title: note.title,
       summary: note.summary,
-      confidence: "medium",
+      confidence: "high",
     });
   }
   if (wp.present) {
@@ -171,6 +181,17 @@ function assemble(
         recommendationOnly: true,
         title: "Upgrade WordPress",
         summary: `WordPress ${wp.version} is below ${floor} on that release line. CVE-2026-119977 still applies to that line. ${wordpressCoreAdvisory.knownExploited}`,
+        confidence: "high",
+      });
+    }
+    const floor87902 = wp.version ? wordpress87902FixedRelease(wp.version) : null;
+    if (wp.version && floor87902) {
+      signals.push({
+        id: "WP_CVE_2026_87902",
+        severity: "high",
+        recommendationOnly: true,
+        title: "Upgrade WordPress",
+        summary: `WordPress ${wp.version} is below ${floor87902} on that release line. CVE-2026-87902 still applies to that line. ${wordpress87902Advisory.knownExploited}`,
         confidence: "high",
       });
     }

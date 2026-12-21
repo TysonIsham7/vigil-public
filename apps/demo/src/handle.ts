@@ -3,6 +3,7 @@ import { LimitError, UrlRejected, type Report } from "@vigil/core";
 import type { AddressLookup } from "@vigil/netcheck";
 import { limiter, type Limiter } from "./limit.js";
 import { checkVisitorUrl, formatReport, scanSample } from "./scan.js";
+import { visitorSummary } from "./visitor.js";
 
 const BODY_LIMIT = 4096;
 export const CHECK_DEADLINE_MS = 18_000;
@@ -62,7 +63,7 @@ export async function handle(request: Request, deps: HandleDeps = {}): Promise<R
     }
     const url = "url" in body ? body.url : undefined;
     if (typeof url !== "string") return json(400, { ok: false, error: "check-url requires a URL" });
-    const report = await withDeadline(
+    const checked = await withDeadline(
       checkVisitorUrl(url, {
         ...(deps.lookup ? { lookup: deps.lookup } : {}),
         ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
@@ -70,7 +71,10 @@ export async function handle(request: Request, deps: HandleDeps = {}): Promise<R
       }),
       deps.checkDeadlineMs ?? CHECK_DEADLINE_MS,
     );
-    return json(200, reportBody(report));
+    return json(200, {
+      ...reportBody(checked.report),
+      visitor: visitorSummary(checked.report, checked.chain),
+    });
   } catch (error) {
     if (error instanceof UrlRejected) return json(400, { ok: false, error: error.message });
     if (error instanceof LimitError) {

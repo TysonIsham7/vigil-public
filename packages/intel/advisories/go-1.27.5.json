@@ -1,0 +1,24 @@
+{
+  "id": "GO-1.27.5",
+  "cves": [
+    "CVE-2026-97044",
+    "CVE-2026-97047",
+    "CVE-2026-97048",
+    "CVE-2026-97049",
+    "CVE-2026-97050",
+    "CVE-2026-97053"
+  ],
+  "published": "2026-12-08",
+  "component": "go",
+  "summary": "Go 1.27.5 and 1.26.12, released 8 December 2026, include security fixes. The 1.27.5 note names encoding/json, encoding/json/v2, mime, mime/multipart, and net/http. The 1.26.12 note names mime, mime/multipart, and net/http. The eMudhra trust filter stays on the 1.27.3 and 1.26.10 lines. The 10 November floors stay on 1.27.4 and 1.26.11.",
+  "fixedLines": [
+    { "major": 1, "minor": 27, "patch": 5 },
+    { "major": 1, "minor": 26, "patch": 12 }
+  ],
+  "remediation": "Install Go 1.27.5 or, on the 1.26 line, Go 1.26.12, and rebuild programs built with the older toolchain.",
+  "sources": [
+    "https://go.dev/doc/devel/release#go1.27.5",
+    "https://go.dev/doc/devel/release#go1.26.12",
+    "https://www.openwall.com/lists/oss-security/2026/12/08/7"
+  ]
+}

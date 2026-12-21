@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "node",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "node apps/demo/scripts/build.mjs",
+  "functions": {
+    "server.mjs": {
+      "maxDuration": 20,
+      "includeFiles": "{fixtures/vulnerable/**,packages/netcheck/certs/**,apps/demo/public/**,apps/demo/fixtures/**,apps/demo/certs/**,apps/demo/api/scan.bundle.mjs}"
+    }
+  }
+}

@@ -11,6 +11,7 @@ export default tseslint.config(
       "fixtures/**",
       "apps/safari/Shared (Extension)/Resources/**",
       "apps/demo/api/scan.bundle.mjs",
+      "host/api/scan.bundle.mjs",
       "apps/demo/certs/**",
       "apps/demo/fixtures/**",
     ],
@@ -30,6 +31,16 @@ export default tseslint.config(
         "error",
         { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" },
       ],
+    },
+  },
+  {
+    files: ["server.mjs", "host/server.mjs"],
+    languageOptions: {
+      globals: {
+        Headers: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+      },
     },
   },
   {

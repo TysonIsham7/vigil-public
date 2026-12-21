@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "node",
+  "buildCommand": "node --check server.mjs && node --check api/scan.bundle.mjs",
+  "functions": {
+    "server.mjs": {
+      "maxDuration": 20
+    }
+  }
+}

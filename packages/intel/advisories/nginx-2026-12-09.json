@@ -1,0 +1,25 @@
+{
+  "id": "NGINX-2026-12-09",
+  "cves": [
+    "CVE-2026-137663",
+    "CVE-2026-141128",
+    "CVE-2026-141132",
+    "CVE-2026-141133",
+    "CVE-2026-141135",
+    "CVE-2026-141138"
+  ],
+  "published": "2026-12-09",
+  "component": "nginx",
+  "summary": "nginx 1.31.11 and 1.30.9, released 9 December 2026, fix six worker issues: a use-after-free when discarding a request body, a segmentation fault in TLS 1.3 keepalive connections, a buffer overflow when using underscores_in_headers, memory disclosure via $document_root, a use-after-free in HTTP/3 with OCSP, and a buffer overflow in ngx_http_mp4_module. The 14 October floors stay 1.31.7 and 1.30.6.",
+  "introduced": "0.7.44",
+  "fixedLines": [
+    { "major": 1, "minor": 31, "patch": 11 },
+    { "major": 1, "minor": 30, "patch": 9 }
+  ],
+  "remediation": "Upgrade nginx to 1.31.11 or newer on the mainline, or to 1.30.9 or newer on the 1.30 line.",
+  "sources": [
+    "https://nginx.org/en/security_advisories.html",
+    "https://nginx.org/en/CHANGES",
+    "https://nginx.org/en/CHANGES-1.30"
+  ]
+}

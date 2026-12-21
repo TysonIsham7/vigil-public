@@ -16,6 +16,7 @@ await build({
   format: "esm",
   outfile,
   legalComments: "none",
+  minify: true,
   logLevel: "info",
 });
 
@@ -27,3 +28,9 @@ cpSync(join(repoRoot, "fixtures/vulnerable"), fixtureOut, { recursive: true });
 const certOut = join(demoRoot, "certs");
 mkdirSync(certOut, { recursive: true });
 cpSync(join(repoRoot, "packages/netcheck/certs/mozilla-cacert.pem"), join(certOut, "mozilla-cacert.pem"));
+
+const hostRoot = join(repoRoot, "host");
+mkdirSync(join(hostRoot, "api"), { recursive: true });
+mkdirSync(join(hostRoot, "public"), { recursive: true });
+cpSync(outfile, join(hostRoot, "api/scan.bundle.mjs"));
+cpSync(join(demoRoot, "public/index.html"), join(hostRoot, "public/index.html"));

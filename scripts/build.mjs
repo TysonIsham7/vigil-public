@@ -16,6 +16,7 @@ await build({
   outfile,
   banner: { js: "#!/usr/bin/env node" },
   legalComments: "none",
+  minify: true,
   logLevel: "info",
 });
 copyFileSync("packages/netcheck/certs/mozilla-cacert.pem", join(dirname(outfile), "mozilla-cacert.pem"));
@@ -35,6 +36,7 @@ await build({
   format: "esm",
   outdir: extensionDir,
   legalComments: "none",
+  minify: true,
   logLevel: "info",
 });
 await build({
@@ -51,6 +53,7 @@ await build({
   format: "iife",
   outdir: extensionDir,
   legalComments: "none",
+  minify: true,
   logLevel: "info",
 });
 copyFileSync("apps/extension/manifest.json", join(extensionDir, "manifest.json"));

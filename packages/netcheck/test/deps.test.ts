@@ -40,6 +40,32 @@ describe("lockfiles and OSV", () => {
     expect(findings.some((finding) => finding.id === "DEP_LITELLM_COMPROMISED")).toBe(true);
   });
 
+  it("blocks exact React, Next.js, Vite, prefab-ui, and LiteLLM CVE pins", () => {
+    const { findings } = dependencyFindings([
+      { ecosystem: "npm", name: "react-server-dom-webpack", version: "19.2.8", source: "package-lock.json" },
+      { ecosystem: "npm", name: "react-server-dom-webpack", version: "19.2.9", source: "package-lock.json" },
+      { ecosystem: "npm", name: "next", version: "15.5.27", source: "package-lock.json" },
+      { ecosystem: "npm", name: "next", version: "16.5.2", source: "package-lock.json" },
+      { ecosystem: "npm", name: "vite", version: "6.4.5", source: "package-lock.json" },
+      { ecosystem: "npm", name: "vite", version: "6.4.6", source: "package-lock.json" },
+      { ecosystem: "PyPI", name: "prefab-ui", version: "0.20.2", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "prefab-ui", version: "0.21.0", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "litellm", version: "1.83.9", source: "requirements.txt" },
+      { ecosystem: "PyPI", name: "litellm", version: "1.83.10", source: "requirements.txt" },
+    ], { hits: [] });
+    expect(findings.some((finding) => finding.id === "DEP_REACT_RSC" && finding.evidence === "react-server-dom-webpack@19.2.8")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "react-server-dom-webpack@19.2.9")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_NEXTJS" && finding.evidence === "next@15.5.27")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "next@16.5.2")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_VITE" && finding.evidence === "vite@6.4.5")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "vite@6.4.6")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_PREFAB_UI" && finding.evidence === "prefab-ui@0.20.2")).toBe(true);
+    expect(findings.some((finding) => finding.evidence === "prefab-ui@0.21.0")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_CVE_2026_40217" && finding.evidence === "litellm@1.83.9")).toBe(true);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_CVE_2026_40217" && finding.evidence === "litellm@1.83.10")).toBe(false);
+    expect(findings.some((finding) => finding.id === "DEP_LITELLM_COMPROMISED" && finding.evidence === "litellm@1.83.9")).toBe(false);
+  });
+
   it("blocks the exact LiteLLM pin and keeps OSV as a recommendation", () => {
     const { findings } = dependencyFindings(packages, {
       hits: [{ pkg: packages.find((pkg) => pkg.name === "requests")!, ids: ["PYSEC-1"], high: true }],
@@ -167,14 +193,19 @@ describe("doctor toolchain", () => {
       ],
     });
     expect(findings.some((finding) => finding.id === "TOOLCHAIN_CURL")).toBe(false);
+    expect(findings.some((finding) => finding.id === "TOOLCHAIN_CURL_2026_12_09" && finding.recommendationOnly)).toBe(true);
     expect(findings.some((finding) => finding.id === "TOOLCHAIN_GO" && finding.recommendationOnly)).toBe(true);
     expect(findings.some((finding) => finding.id === "TOOLCHAIN_GO_2026_11_10" && finding.recommendationOnly)).toBe(true);
     expect(assessToolchain({ goVersion: "go version go1.27.3 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO")).toBe(false);
     expect(assessToolchain({ goVersion: "go version go1.27.3 linux/amd64" }).find((finding) => finding.id === "TOOLCHAIN_GO_2026_11_10")).toMatchObject({ recommendationOnly: true, evidence: "1.27.3" });
     expect(assessToolchain({ goVersion: "go version go1.27.4 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO_2026_11_10")).toBe(false);
+    expect(assessToolchain({ goVersion: "go version go1.27.4 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO_2026_12_08")).toBe(true);
+    expect(assessToolchain({ goVersion: "go version go1.27.5 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO_2026_12_08")).toBe(false);
+    expect(assessToolchain({ goVersion: "go version go1.26.12 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO_2026_12_08")).toBe(false);
     expect(assessToolchain({ goVersion: "go version go1.26.11 linux/amd64" }).some((finding) => finding.id === "TOOLCHAIN_GO_2026_11_10")).toBe(false);
     expect(assessToolchain({ images: [{ image: "golang:1.27.3", tag: "1.27.3", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_IMAGE")).toBe(true);
-    expect(assessToolchain({ images: [{ image: "golang:1.27.4", tag: "1.27.4", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_IMAGE")).toBe(false);
+    expect(assessToolchain({ images: [{ image: "golang:1.27.4", tag: "1.27.4", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_IMAGE")).toBe(true);
+    expect(assessToolchain({ images: [{ image: "golang:1.27.5", tag: "1.27.5", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_IMAGE")).toBe(false);
     expect(findings.filter((finding) => finding.id === "TOOLCHAIN_IMAGE")).toHaveLength(2);
     expect(findings.every((finding) => finding.recommendationOnly)).toBe(true);
     expect(versionToken("8.12")).toBe("8.12.0");
@@ -187,6 +218,19 @@ describe("doctor toolchain", () => {
     expect(nodeOk.some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
     expect(assessToolchain({ nodeVersion: "v24.22.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(true);
     expect(assessToolchain({ nodeVersion: "v26.12.1" }).some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
+    expect(assessToolchain({ nodeVersion: "v22.23.4" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(true);
+    expect(assessToolchain({ nodeVersion: "v22.24.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(false);
+    expect(assessToolchain({ nodeVersion: "v26.15.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(false);
+    const node26 = assessToolchain({ nodeVersion: "v26.15.0" });
+    expect(node26.some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
+    expect(node26.find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toMatchObject({ recommendationOnly: true, evidence: "26.15.0" });
+    expect(assessToolchain({ nodeVersion: "v26.15.1" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ nodeVersion: "v26.12.1" }).find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")?.evidence).toBe("26.12.1");
+    expect(assessToolchain({ nodeVersion: "v22.23.3" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ images: [{ image: "node:26.15.0", tag: "26.15.0", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ curlVersion: "curl 8.23.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL")).toBe(false);
+    expect(assessToolchain({ curlVersion: "curl 8.23.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL_2026_12_09")).toBe(true);
+    expect(assessToolchain({ curlVersion: "curl 8.24.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL_2026_12_09")).toBe(false);
     const nginxOld = assessToolchain({ nginxVersion: "nginx version: nginx/1.31.6" });
     const nginxStable = assessToolchain({ nginxVersion: "nginx version: nginx/1.30.6" });
     expect(nginxOld.find((finding) => finding.id === "TOOLCHAIN_NGINX")?.recommendationOnly).toBe(true);
@@ -218,8 +262,15 @@ describe("doctor toolchain", () => {
       "nginx:1.29",
       "nginx:1.31.6-alpine3.21",
       "nginx:1.31.6@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nginx:1.31.7-alpine",
       "nginxinc/nginx-unprivileged:1.30.5",
     ]);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.10" }).find((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toMatchObject({ recommendationOnly: true, evidence: "1.31.10" });
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.10" }).some((finding) => finding.id === "TOOLCHAIN_NGINX")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.11" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.30.9" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(false);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.30.8" }).some((finding) => finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toBe(true);
+    expect(assessToolchain({ nginxVersion: "nginx version: nginx/1.31.6" }).filter((finding) => finding.id === "TOOLCHAIN_NGINX" || finding.id === "TOOLCHAIN_NGINX_2026_12_09")).toHaveLength(2);
     expect(flagged.every((finding) => finding.recommendationOnly)).toBe(true);
   });
 

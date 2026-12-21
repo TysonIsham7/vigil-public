@@ -7,26 +7,41 @@ import {
   clickhouseAdvisory,
   collaboraCodeAdvisory,
   curlAffected,
+  curlMissingDecemberSecurityRelease,
   evaluatePhp,
+  goMissingDecemberSecurityRelease,
   goMissingNovemberSecurityRelease,
   goMissingTrustFix,
   isCompromisedAxios,
   isCompromisedLitellm,
+  isVulnerableLitellmCve,
   isVulnerableMcpSdk,
+  isVulnerablePrefabUi,
+  isVulnerableReactRsc,
+  isVulnerableVite,
+  nextjsAdvisoryMatches,
+  nginxMissingDecemberSecurityRelease,
   nginxMissingSecurityRelease,
   nodeAdvisory,
+  nodeMissingDecemberSecurityRelease,
+  nodeMissingJsonParseFix,
   nodeMissingSecurityRelease,
   pythonMissingSecurityRelease,
   litellmImage,
   lmdeployAdvisory,
   classifyPhpHeaders,
   phpAdvisory,
+  phpMissingDecemberRelease,
+  phpMissingNovemberSecurityRelease,
+  phpNovemberReleaseStatus,
   phpSessionAdvisory,
   phpSessionProgressNote,
   phpSessionUnfixedLine,
   phpVulnerable,
   pipMissingCertifiFix,
   uvMissingCertifiFix,
+  wordpress87902FixedRelease,
+  wordpress87902Vulnerable,
   wordpressCoreFixedRelease,
   wordpressCoreVulnerable,
 } from "../src/index.js";
@@ -88,16 +103,53 @@ describe("advisories", () => {
     })).toMatchObject({ status: "vulnerable", version: "8.2.34", severity: "high" });
   });
 
-  it("keeps CVE-2026-115560 informational until PHP publishes a fixed release", () => {
-    expect(phpSessionAdvisory.fixed).toEqual([]);
+  it("compares CVE-2026-115560 with the 19 November 2026 releases", () => {
+    expect(phpSessionAdvisory.fixed).toEqual([
+      { major: 8, minor: 2, patch: 36 },
+      { major: 8, minor: 3, patch: 37 },
+      { major: 8, minor: 4, patch: 28 },
+      { major: 8, minor: 5, patch: 13 },
+    ]);
     expect(phpSessionAdvisory.cves).toEqual(["CVE-2026-115560"]);
+    expect(phpMissingNovemberSecurityRelease("8.5.12")).toBe(true);
+    expect(phpMissingNovemberSecurityRelease("8.5.13")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.2.35")).toBe(true);
+    expect(phpMissingNovemberSecurityRelease("8.2.36")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.6.0")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.1.33")).toBe(false);
+    expect(phpNovemberReleaseStatus("8.5.12")).toBe("vulnerable");
+    expect(phpNovemberReleaseStatus("8.5.13")).toBe("fixed");
+    expect(phpNovemberReleaseStatus("8.6.0")).toBe("fixed");
+    expect(phpNovemberReleaseStatus("7.4.33")).toBe("unknown");
     const note = phpSessionProgressNote("8.5.12");
     expect(note.id).toBe("PHP_CVE_2026_115560");
     expect(note.summary).toMatch(/8\.5\.12/);
+    expect(note.summary).toMatch(/8\.5\.13/);
+    expect(note.summary).not.toMatch(/has not published a fixed version/);
     expect(note.remediation[0]).toMatch(/session\.upload_progress\.enabled=0/);
     expect(note.remediation[0]).toMatch(/does not block a deploy or hold a page/);
     expect(phpSessionUnfixedLine()).toMatch(/CVE-2026-115560/);
+    expect(phpSessionUnfixedLine()).toMatch(/8\.2\.36/);
     expect(phpSessionUnfixedLine()).not.toMatch(/does not block a deploy or hold a page/);
+  });
+
+  it("compares only the 17 December 2026 PHP lines", () => {
+    expect(phpMissingDecemberRelease("8.2.36")).toBe(true);
+    expect(phpMissingDecemberRelease("8.2.37")).toBe(false);
+    expect(phpMissingDecemberRelease("8.3.37")).toBe(true);
+    expect(phpMissingDecemberRelease("8.3.38")).toBe(false);
+    expect(phpMissingDecemberRelease("8.4.28")).toBe(true);
+    expect(phpMissingDecemberRelease("8.4.29")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5.13")).toBe(true);
+    expect(phpMissingDecemberRelease("8.5.14")).toBe(false);
+    expect(phpMissingDecemberRelease("8.6.0")).toBe(true);
+    expect(phpMissingDecemberRelease("8.6.1")).toBe(false);
+    expect(phpMissingDecemberRelease("8.1.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.0.30")).toBe(false);
+    expect(phpMissingDecemberRelease("7.4.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5")).toBe(false);
+    expect(phpVulnerable("8.5.13")).toBe(false);
+    expect(phpVulnerable("8.6.0")).toBe(false);
   });
 
   it("classifies PHP2Shell from X-Powered-By and Server only", () => {
@@ -143,6 +195,18 @@ describe("advisories", () => {
     expect(curlAffected("8.20.2")).toBe(false);
     expect(curlAffected("8.22.0")).toBe(true);
     expect(curlAffected("8.23.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.5.0")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("7.16.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("7.16.1")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.14.3")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.14.4")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.16.2")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.16.3")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.20.2")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.20.3")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("8.23.0")).toBe(true);
+    expect(curlMissingDecemberSecurityRelease("8.24.0")).toBe(false);
+    expect(curlMissingDecemberSecurityRelease("9.0.0")).toBe(false);
   });
 
   it("flags Node builds below the October 2026 security release", () => {
@@ -158,10 +222,31 @@ describe("advisories", () => {
     expect(nodeMissingSecurityRelease("25.0.0")).toBe(true);
     expect(nodeMissingSecurityRelease("20.19.0")).toBe(true);
     expect(nodeMissingSecurityRelease("27.0.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("22.23.4")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("22.24.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("24.23.0")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("24.24.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("26.14.0")).toBe(true);
+    expect(nodeMissingDecemberSecurityRelease("26.15.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("27.0.0")).toBe(false);
+    expect(nodeMissingDecemberSecurityRelease("20.19.0")).toBe(true);
     expect(nodeAdvisory.knownExploited).toMatch(/27 October 2026/);
     expect(nodeAdvisory.knownExploited).toMatch(/2026\.10\.27/);
     expect(nodeAdvisory.knownExploited).toMatch(/CVE-2026-111497/);
     expect(nodeAdvisory.kevAction).toMatch(/21 October 2026/);
+  });
+
+  it("flags Node 26 below 26.15.1 and leaves 22, 24, and 27 alone", () => {
+    expect(nodeMissingJsonParseFix("v26.15.0")).toBe(true);
+    expect(nodeMissingJsonParseFix("26.12.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.15.1-rc.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1+build")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.16.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v22.23.4")).toBe(false);
+    expect(nodeMissingJsonParseFix("v24.24.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v27.0.0-alpha.0.3.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("26.15")).toBe(false);
   });
 
   it("flags nginx builds below the 14 October 2026 security release", () => {
@@ -182,6 +267,23 @@ describe("advisories", () => {
     expect(nginxMissingSecurityRelease("1.32.0")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.28")).toBe(false);
     expect(nginxMissingSecurityRelease("0.1.29")).toBe(true);
+  });
+
+  it("flags nginx builds below the 9 December 2026 security release without moving the October floors", () => {
+    expect(nginxMissingDecemberSecurityRelease("1.31.10")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.31.11")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31.7")).toBe(true);
+    expect(nginxMissingSecurityRelease("1.31.7")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30.8")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.30.9")).toBe(false);
+    expect(nginxMissingSecurityRelease("1.30.8")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.31")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.30-alpine")).toBe(false);
+    expect(nginxMissingDecemberSecurityRelease("1.29.4")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.44")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("0.7.43")).toBe(false);
+    expect(nginxMissingSecurityRelease("0.7.43")).toBe(true);
+    expect(nginxMissingDecemberSecurityRelease("1.32.0")).toBe(false);
   });
 
   it("flags CPython below the 26 October 2026 floors without padding or swallowing a pre-release", () => {
@@ -241,6 +343,12 @@ describe("advisories", () => {
     expect(goMissingNovemberSecurityRelease("1.26.11")).toBe(false);
     expect(goMissingNovemberSecurityRelease("1.22.2")).toBe(true);
     expect(goMissingNovemberSecurityRelease("1.28.0")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.27.4")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.27.5")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.26.11")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.26.12")).toBe(false);
+    expect(goMissingDecemberSecurityRelease("1.25.14")).toBe(true);
+    expect(goMissingDecemberSecurityRelease("1.28.0")).toBe(false);
     expect(goMissingTrustFix("1.27.3")).toBe(false);
   });
 
@@ -362,5 +470,100 @@ describe("advisories", () => {
     expect(isCompromisedLitellm("litellm", "latest")).toBe(false);
     expect(litellmImage("ghcr.io/berriai/litellm:1.107.0")).toBe(true);
     expect(litellmImage("ghcr.io/berriai/litellm:latest")).toBe(false);
+  });
+
+  it("matches React Server Components pins inside CVE-2026-126187 and ignores the react package", () => {
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.0.8")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-parcel", "19.1.9")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-turbopack", "19.2.8")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.3.0")).toBe(true);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.0.9")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.1.10")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.2.9")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "19.3.1")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "18.3.1")).toBe(false);
+    expect(isVulnerableReactRsc("react", "19.0.8")).toBe(false);
+    expect(isVulnerableReactRsc("react-server-dom-webpack", "^19.0.0")).toBe(false);
+  });
+
+  it("matches Next.js pins for the 22 October, 15 December, and CVE-2025-29927 ranges", () => {
+    expect(nextjsAdvisoryMatches("next", "15.5.27").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.4.0").some((match) => match.ids.includes("GHSA-673q-mjm6-r5xr"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.5.28").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.4.1").some((match) => match.advisoryId === "NEXTJS-2026-10-22")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.3.7").some((match) => match.ids.includes("CVE-2026-103004"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.3.8").some((match) => match.ids.includes("CVE-2026-103004"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "15.5.29").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "16.5.1").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.5.31").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "16.5.2").some((match) => match.advisoryId === "NEXTJS-2026-12-15")).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "15.2.2").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "15.2.3").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "14.2.24").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "12.3.4").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "11.1.4").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(true);
+    expect(nextjsAdvisoryMatches("next", "11.1.3").some((match) => match.ids.includes("CVE-2025-29927"))).toBe(false);
+    expect(nextjsAdvisoryMatches("next", "^15.5.0")).toEqual([]);
+    expect(nextjsAdvisoryMatches("react", "15.5.27")).toEqual([]);
+  });
+
+  it("matches Vite and vite-plus pins inside CVE-2026-140097", () => {
+    expect(isVulnerableVite("vite", "6.4.5")).toBe(true);
+    expect(isVulnerableVite("vite", "6.4.6")).toBe(false);
+    expect(isVulnerableVite("vite", "7.3.7")).toBe(true);
+    expect(isVulnerableVite("vite", "7.3.8")).toBe(false);
+    expect(isVulnerableVite("vite", "8.1.6")).toBe(true);
+    expect(isVulnerableVite("vite", "8.1.7")).toBe(false);
+    expect(isVulnerableVite("vite", "8.2.4")).toBe(true);
+    expect(isVulnerableVite("vite", "8.2.5")).toBe(false);
+    expect(isVulnerableVite("vite", "8.3.6")).toBe(true);
+    expect(isVulnerableVite("vite", "8.3.7")).toBe(false);
+    expect(isVulnerableVite("vite", "3.2.0")).toBe(false);
+    expect(isVulnerableVite("vite-plus", "1.5.0")).toBe(true);
+    expect(isVulnerableVite("vite-plus", "1.5.1")).toBe(false);
+    expect(isVulnerableVite("vite", "^6.0.0")).toBe(false);
+    expect(isVulnerableVite("next", "6.4.5")).toBe(false);
+  });
+
+  it("matches prefab-ui from 0.14.0 until 0.21.0", () => {
+    expect(isVulnerablePrefabUi("prefab-ui", "0.14.0")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.20.2")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab_ui", "0.20.2")).toBe(true);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.13.9")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.21.0")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", "0.21.1")).toBe(false);
+    expect(isVulnerablePrefabUi("prefab-ui", ">=0.14.0")).toBe(false);
+    expect(isVulnerablePrefabUi("litellm", "0.20.2")).toBe(false);
+  });
+
+  it("matches LiteLLM CVE-2026-40217 on the GHSA range and leaves 1.107.0 on the compromise check", () => {
+    expect(isVulnerableLitellmCve("litellm", "1.81.8")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "1.83.9")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "1.83.10")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.83.11")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.81.7")).toBe(false);
+    expect(isVulnerableLitellmCve("litellm", "1.107.0")).toBe(false);
+    expect(isCompromisedLitellm("litellm", "1.107.0")).toBe(true);
+    expect(isVulnerableLitellmCve("litellm", "^1.82.0")).toBe(false);
+    expect(litellmImage("ghcr.io/berriai/litellm:1.83.9")).toBe(true);
+    expect(litellmImage("ghcr.io/berriai/litellm:1.83.10")).toBe(false);
+  });
+
+  it("compares a disclosed WordPress core version with the CVE-2026-87902 lines", () => {
+    expect(wordpress87902Vulnerable("6.7.8")).toBe(true);
+    expect(wordpress87902FixedRelease("6.7.8")).toBe("6.7.9");
+    expect(wordpress87902Vulnerable("6.7.9")).toBe(false);
+    expect(wordpress87902Vulnerable("6.7.10")).toBe(false);
+    expect(wordpressCoreVulnerable("6.7.10")).toBe(true);
+    expect(wordpress87902Vulnerable("7.1.1")).toBe(true);
+    expect(wordpress87902FixedRelease("7.1.1")).toBe("7.1.2");
+    expect(wordpress87902Vulnerable("7.1.2")).toBe(false);
+    expect(wordpress87902Vulnerable("4.7.36")).toBe(true);
+    expect(wordpress87902FixedRelease("4.7.36")).toBe("4.7.37");
+    expect(wordpress87902Vulnerable("4.7.37")).toBe(false);
+    expect(wordpress87902Vulnerable("4.6.5")).toBe(false);
+    expect(wordpress87902Vulnerable("7.2.0")).toBe(false);
+    expect(wordpress87902Vulnerable("6.7")).toBe(false);
+    expect(wordpress87902FixedRelease("6.7")).toBeNull();
   });
 });

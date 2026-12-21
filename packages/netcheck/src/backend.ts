@@ -19,7 +19,7 @@ import {
   type ScanLimits,
   type VulnCheck,
 } from "@vigil/core";
-import { INTEL_VERSION, classifyPhpHeaders, phpAdvisory, phpSessionAdvisory, phpSessionProgressNote, phpSessionUnfixedLine, type PhpHeaderExposure } from "@vigil/intel";
+import { INTEL_VERSION, PHP_DECEMBER_2026_ID, classifyPhpHeaders, phpAdvisory, phpDecemberAdvisory, phpDecemberSummary, phpMissingDecemberRelease, phpMissingNovemberSecurityRelease, phpNovemberReleaseStatus, phpSessionAdvisory, phpSessionProgressNote, phpSessionUnfixedLine, type PhpHeaderExposure } from "@vigil/intel";
 import { anchorSpkiHashes, readMozillaPem } from "./bundle.js";
 import {
   evaluateCertificateChain,
@@ -168,6 +168,7 @@ export function assessBackend(input: {
     setCookies: cookieList(response.headers),
   })));
   phpFinding(findings, php);
+  phpDecemberFinding(findings, php);
   pathFindings(findings, input.responses);
   errorFindings(findings, input.responses);
   const tls = tlsFindings(findings, input);
@@ -186,10 +187,11 @@ export function assessBackend(input: {
   }
   const vuln = phpVuln(php);
   const session = phpSessionVuln(php);
+  const december = phpDecemberVuln(php);
   return {
     findings,
     cert: tls.cert,
-    vulns: [vuln, session].filter((item): item is VulnCheck => item !== undefined),
+    vulns: [vuln, session, december].filter((item): item is VulnCheck => item !== undefined),
     headers,
     cookies: cookies.map((raw) => {
       const parsed = parseCookieFlags(raw);
@@ -466,7 +468,7 @@ function phpFinding(findings: Finding[], php: PhpHeaderExposure): void {
       severity: "high",
       confidence: "high",
       title: "Upgrade PHP",
-      summary: `Upgrade PHP. PHP ${php.version} is below the fixed release for CVE-2026-109618 and CVE-2026-109619. CVE-2026-115560 still has no patched release.`,
+      summary: `Upgrade PHP. PHP ${php.version} is below the fixed release for CVE-2026-109618 and CVE-2026-109619. CVE-2026-115560 is fixed in the 19 November 2026 releases.`,
       why: `The version was advertised in a response header. Vigil compared it with the patched PHP releases and did not probe the server. ${phpAdvisory.knownExploited}`,
       remediation: [phpAdvisory.upgrade, phpAdvisory.mitigation, phpSessionUnfixedLine(), phpAdvisory.kevAction],
       category: "vulnerability",
@@ -474,15 +476,15 @@ function phpFinding(findings: Finding[], php: PhpHeaderExposure): void {
     });
     return;
   }
-  if (php.status === "patched" && php.version) {
+  if (php.status === "patched" && php.version && phpMissingNovemberSecurityRelease(php.version)) {
     const note = phpSessionProgressNote(php.version);
     add(findings, {
       id: note.id,
-      severity: "informational",
-      confidence: "medium",
+      severity: "high",
+      confidence: "high",
       title: note.title,
       summary: note.summary,
-      why: "The 21 October 2026 PHP releases fix CVE-2026-109618 and CVE-2026-109619. PHP's 23 October note says they do not fix CVE-2026-115560, and no patched release exists yet.",
+      why: "The 21 October 2026 PHP releases fix CVE-2026-109618 and CVE-2026-109619. They do not fix CVE-2026-115560. The 19 November 2026 releases do. This comparison does not block a deploy or hold a page.",
       remediation: note.remediation,
       category: "vulnerability",
       evidence: php.version,
@@ -521,6 +523,35 @@ function phpVuln(php: PhpHeaderExposure): VulnCheck | undefined {
   };
 }
 
+function phpDecemberFinding(findings: Finding[], php: PhpHeaderExposure): void {
+  if (!php.version || !phpMissingDecemberRelease(php.version)) return;
+  add(findings, {
+    id: PHP_DECEMBER_2026_ID,
+    severity: "high",
+    confidence: "high",
+    title: "PHP security release, 17 December 2026",
+    summary: phpDecemberSummary(php.version),
+    why: "The version was advertised in a response header. Vigil compared it with the 17 December 2026 lines on php.net and did not probe the server.",
+    remediation: [phpDecemberAdvisory.upgrade],
+    category: "vulnerability",
+    evidence: php.version,
+  });
+}
+
+function phpDecemberVuln(php: PhpHeaderExposure): VulnCheck | undefined {
+  if (!php.version || !phpMissingDecemberRelease(php.version)) return undefined;
+  return {
+    advisoryId: phpDecemberAdvisory.id,
+    cves: [...phpDecemberAdvisory.cves],
+    component: "php",
+    detectedVersion: php.version,
+    status: "vulnerable",
+    audience: "visitor",
+    level: "warn",
+    mitigation: phpDecemberAdvisory.upgrade,
+  };
+}
+
 function phpSessionVuln(php: PhpHeaderExposure): VulnCheck | undefined {
   if (php.status === "not-applicable") return undefined;
   return {
@@ -528,9 +559,9 @@ function phpSessionVuln(php: PhpHeaderExposure): VulnCheck | undefined {
     cves: [...phpSessionAdvisory.cves],
     component: "php",
     ...(php.version ? { detectedVersion: php.version } : {}),
-    status: "suspected",
+    status: phpNovemberReleaseStatus(php.version),
     audience: "visitor",
-    level: "info",
+    level: phpNovemberReleaseStatus(php.version) === "vulnerable" ? "warn" : "info",
     mitigation: php.status === "patched" ? phpSessionAdvisory.mitigation : phpSessionUnfixedLine(),
   };
 }

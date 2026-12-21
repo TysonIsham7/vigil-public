@@ -10,6 +10,8 @@ import { assertPublicHttpUrl } from "../src/guard.js";
 import { clientKey, handle } from "../src/handle.js";
 import { createLimiter } from "../src/limit.js";
 import { formatReport, scanSample } from "../src/scan.js";
+import { visitorSummary } from "../src/visitor.js";
+import type { Report } from "@vigil/core";
 
 const repoFixture = join(import.meta.dirname, "../../../fixtures/vulnerable");
 const open = createLimiter(100, 100, 60_000);
@@ -222,6 +224,65 @@ describe("function limits", () => {
   });
 });
 
+describe("visitor summary", () => {
+  function report(overrides: {
+    findings?: { id: string }[];
+    distrusted?: { name: string; spkiSha256: string }[];
+    issuer?: string;
+    lookalike?: { brand: string; confidence: "high" | "medium"; reason: string };
+    ageDays?: number | null;
+    credentialForm?: boolean;
+  }): Report {
+    return {
+      findings: overrides.findings ?? [],
+      checks: {
+        cert: {
+          issuer: overrides.issuer,
+          distrusted: overrides.distrusted ?? [],
+        },
+        domain: {
+          lookalike: overrides.lookalike,
+          ageDays: overrides.ageDays,
+          credentialForm: overrides.credentialForm ?? false,
+        },
+      },
+    } as Report;
+  }
+
+  it("shows the chain, blocked keys, lookalike, and a young sign-in", () => {
+    const summary = visitorSummary(report({
+      issuer: "CN=Root",
+      distrusted: [{ name: "EM DV TLS CA - G3B", spkiSha256: "abc" }],
+      lookalike: { brand: "Example", confidence: "high", reason: "one character off" },
+      ageDays: 2,
+      credentialForm: true,
+    }), [{ subject: "CN=leaf", issuer: "CN=Root" }]);
+    expect(summary.chain).toEqual([{ subject: "CN=leaf", issuer: "CN=Root" }]);
+    expect(summary.issuer).toBe("CN=Root");
+    expect(summary.blockedKeys).toEqual(["EM DV TLS CA - G3B"]);
+    expect(summary.lookalike?.brand).toBe("Example");
+    expect(summary.youngSignIn).toBe(true);
+    expect(summary.credentialForm).toBe(true);
+  });
+
+  it("leaves an old public site unmarked", () => {
+    const summary = visitorSummary(report({ ageDays: 4000, credentialForm: true }), []);
+    expect(summary.blockedKeys).toEqual([]);
+    expect(summary.lookalike).toBeNull();
+    expect(summary.youngSignIn).toBe(false);
+    expect(summary.ageDays).toBe(4000);
+  });
+
+  it("uses the young-login finding when age is missing", () => {
+    const summary = visitorSummary(report({
+      findings: [{ id: "DOMAIN_NEW_LOGIN" }],
+      ageDays: null,
+      credentialForm: false,
+    }), []);
+    expect(summary.youngSignIn).toBe(true);
+  });
+});
+
 describe("vercel entry", () => {
   it("keeps a source function and leaves runtime to the project Node version", () => {
     const config = JSON.parse(readFileSync(join(import.meta.dirname, "../vercel.json"), "utf8")) as {
@@ -235,6 +296,20 @@ describe("vercel entry", () => {
     expect(config.functions["api/scan.mjs"].runtime).toBeUndefined();
     const entry = readFileSync(join(import.meta.dirname, "../api/scan.mjs"), "utf8");
     expect(entry).toContain("./scan.bundle.mjs");
+    const page = readFileSync(join(import.meta.dirname, "../public/index.html"), "utf8");
+    expect(page).toContain("Certificate chain");
+    expect(page).toContain("Blocked keys");
+    expect(page).toContain("Lookalike domains");
+    expect(page).toContain("Young sign-in domains");
+    const hosted = JSON.parse(readFileSync(join(import.meta.dirname, "../../../vercel.json"), "utf8")) as {
+      framework: string;
+      outputDirectory?: string;
+      functions: { "server.mjs": { maxDuration?: number; runtime?: string } };
+    };
+    expect(hosted.framework).toBe("node");
+    expect(hosted.outputDirectory).toBeUndefined();
+    expect(hosted.functions["server.mjs"].maxDuration).toBe(20);
+    expect(hosted.functions["server.mjs"].runtime).toBeUndefined();
   });
 });
 

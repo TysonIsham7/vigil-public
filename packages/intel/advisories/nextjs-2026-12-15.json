@@ -1,0 +1,93 @@
+{
+  "id": "NEXTJS-2026-12-15",
+  "published": "2026-12-15",
+  "package": "next",
+  "ecosystem": "npm",
+  "summary": "The Next.js December 2026 security release, dated 15 December 2026, ships patched versions 15.5.31 and 16.5.2. The vendor post lists eight repository advisories. None of those eight pages names a CVE id. The GitHub Advisory Database API returned not found for each GHSA on 20 December 2026, so the ranges below are taken from the vercel/next.js repository advisory pages.",
+  "advisories": [
+    {
+      "ghsa": "GHSA-4f2j-f7g9-g3gf",
+      "cves": [],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "13.0.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-rq6j-fh97-5944",
+      "cves": [],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "15.0.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-88fg-wmqf-r2vf",
+      "cves": [],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "15.5.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-8887-pcm3-cj28",
+      "cves": [],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "15.5.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-7v27-pfr2-q832",
+      "cves": [],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "15.5.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-v7pf-f7p7-pj9g",
+      "cves": [],
+      "severity": "medium",
+      "ranges": [
+        { "introduced": "15.2.1", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-v3w4-h9c5-whmh",
+      "cves": [],
+      "severity": "medium",
+      "ranges": [
+        { "introduced": "15.5.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-ccxq-p9j9-rxm5",
+      "cves": [],
+      "severity": "medium",
+      "ranges": [
+        { "introduced": "15.0.0", "lastAffected": "15.5.29", "fixed": "15.5.31" },
+        { "introduced": "16.0.0", "lastAffected": "16.5.1", "fixed": "16.5.2" }
+      ]
+    }
+  ],
+  "remediation": "Upgrade next to 15.5.31 or newer on the 15.5 line, or to 16.5.2 or newer on the 16.5 line, and pin that version in the lockfile. A range without a resolved version is not compared. The vendor post says Proxy is not an authorization boundary and that two teaser issues were reclassified as bugs and are not in this release.",
+  "sources": [
+    "https://nextjs.org/blog/december-2026-security-release",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-rq6j-fh97-5944",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-88fg-wmqf-r2vf",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-v7pf-f7p7-pj9g",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5"
+  ]
+}

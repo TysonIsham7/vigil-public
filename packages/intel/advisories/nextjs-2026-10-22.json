@@ -1,0 +1,53 @@
+{
+  "id": "NEXTJS-2026-10-22",
+  "published": "2026-10-22",
+  "package": "next",
+  "ecosystem": "npm",
+  "summary": "GitHub Advisory Database published four Next.js advisories on 22 October 2026. The vendor security post is dated 14 October 2026 and names patched releases 15.5.28 and 16.4.1. GHSA-2464-fhr4-w9xw is critical image-optimization RCE when SVG files are used. The vendor post maps that advisory to CVE-2026-96889. The GitHub advisory API lists no CVE id, and the NVD record for CVE-2026-96889 describes librsvg rather than Next.js, so this catalog does not treat CVE-2026-96889 as a confirmed Next.js identifier. GHSA-673q-mjm6-r5xr is critical RCE in use cache functions returning typed arrays and lists no CVE id. GHSA-p3m5-59mp-jv5r is CVE-2026-94482, high, denial of service in App Router Server Actions. GHSA-h694-7cp9-m8p3 is CVE-2026-103004, medium, a nested use cache leak fixed in 16.3.8.",
+  "advisories": [
+    {
+      "ghsa": "GHSA-2464-fhr4-w9xw",
+      "cves": [],
+      "vendorCve": "CVE-2026-96889",
+      "severity": "critical",
+      "ranges": [
+        { "introduced": "10.0.0", "lastAffected": "15.5.27", "fixed": "15.5.28" },
+        { "introduced": "16.0.0", "lastAffected": "16.4.0", "fixed": "16.4.1" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-673q-mjm6-r5xr",
+      "cves": [],
+      "severity": "critical",
+      "ranges": [
+        { "introduced": "16.0.0", "lastAffected": "16.4.0", "fixed": "16.4.1" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-p3m5-59mp-jv5r",
+      "cves": ["CVE-2026-94482"],
+      "severity": "high",
+      "ranges": [
+        { "introduced": "13.0.0", "lastAffected": "15.5.27", "fixed": "15.5.28" },
+        { "introduced": "16.0.0", "lastAffected": "16.4.0", "fixed": "16.4.1" }
+      ]
+    },
+    {
+      "ghsa": "GHSA-h694-7cp9-m8p3",
+      "cves": ["CVE-2026-103004"],
+      "severity": "medium",
+      "ranges": [
+        { "introduced": "16.3.0", "fixed": "16.3.8" }
+      ]
+    }
+  ],
+  "remediation": "Upgrade next to 15.5.28 or newer on the 15.5 line, or to 16.4.1 or newer on the 16 line, and pin that version in the lockfile. GHSA-h694-7cp9-m8p3 is already fixed in 16.3.8. A range without a resolved version is not compared. The vendor SVG workaround is sharp 0.35.5 or newer; upgrading Next.js is the vendor path that supplies a fixed sharp.",
+  "sources": [
+    "https://nextjs.org/blog/nextjs-security-update-october-14-2026",
+    "https://github.com/advisories/GHSA-2464-fhr4-w9xw",
+    "https://github.com/advisories/GHSA-673q-mjm6-r5xr",
+    "https://github.com/advisories/GHSA-p3m5-59mp-jv5r",
+    "https://github.com/advisories/GHSA-h694-7cp9-m8p3",
+    "https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw"
+  ]
+}

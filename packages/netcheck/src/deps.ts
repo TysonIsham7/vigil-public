@@ -1,4 +1,18 @@
-import { isCompromisedAxios, isCompromisedLitellm, isVulnerableMcpSdk, litellmImage } from "@vigil/intel";
+import {
+  isCompromisedAxios,
+  isCompromisedLitellm,
+  isVulnerableLitellmCve,
+  isVulnerableMcpSdk,
+  isVulnerablePrefabUi,
+  isVulnerableReactRsc,
+  isVulnerableVite,
+  litellmCveAdvisory,
+  litellmImage,
+  nextjsAdvisoryMatches,
+  prefabUiAdvisory,
+  reactAdvisory,
+  viteAdvisory,
+} from "@vigil/intel";
 import type { DepCheck, Finding } from "@vigil/core";
 import { netFinding } from "./finding.js";
 
@@ -176,6 +190,128 @@ export function dependencyFindings(packages: PackageRef[], osv: { hits: OsvHit[]
     });
   }
   for (const pkg of packages) {
+    if (!isVulnerableLitellmCve(pkg.name, pkg.version)) continue;
+    findings.push(netFinding({
+      id: "DEP_LITELLM_CVE_2026_40217",
+      severity: "high",
+      title: "LiteLLM below the CVE-2026-40217 fix",
+      summary: `${pkg.source} pins litellm ${pkg.version}.`,
+      why: `${litellmCveAdvisory.summary} ${litellmCveAdvisory.knownExploited}`,
+      remediation: [litellmCveAdvisory.remediation, litellmCveAdvisory.kevAction],
+      recommendationOnly: false,
+      category: "dependency",
+      file: pkg.source,
+      evidence: `${pkg.name}@${pkg.version}`,
+    }));
+    deps.push({
+      ecosystem: pkg.ecosystem,
+      name: pkg.name,
+      version: pkg.version,
+      source: pkg.source,
+      advisoryId: litellmCveAdvisory.id,
+      level: "block",
+      summary: "Exact match inside the CVE-2026-40217 LiteLLM range.",
+    });
+  }
+  for (const pkg of packages) {
+    if (!isVulnerableReactRsc(pkg.name, pkg.version)) continue;
+    findings.push(netFinding({
+      id: "DEP_REACT_RSC",
+      severity: "critical",
+      title: "React Server Components package below the CVE-2026-126187 fix",
+      summary: `${pkg.source} pins ${pkg.name} ${pkg.version}.`,
+      why: reactAdvisory.summary,
+      remediation: [reactAdvisory.remediation],
+      recommendationOnly: false,
+      category: "dependency",
+      file: pkg.source,
+      evidence: `${pkg.name}@${pkg.version}`,
+    }));
+    deps.push({
+      ecosystem: pkg.ecosystem,
+      name: pkg.name,
+      version: pkg.version,
+      source: pkg.source,
+      advisoryId: reactAdvisory.id,
+      level: "block",
+      summary: "Exact match inside the CVE-2026-126187 React Server Components range.",
+    });
+  }
+  for (const pkg of packages) {
+    const matches = nextjsAdvisoryMatches(pkg.name, pkg.version);
+    if (matches.length === 0) continue;
+    const ids = matches.flatMap((match) => match.ids);
+    findings.push(netFinding({
+      id: "DEP_NEXTJS",
+      severity: "critical",
+      title: "Next.js pin matches a catalog advisory",
+      summary: `${pkg.source} pins next ${pkg.version}. Matched ${ids.join(", ")}.`,
+      why: "Exact next versions are compared with the 22 October 2026 advisories, the 15 December 2026 advisories, and CVE-2025-29927. A range without a resolved version is not an exact match.",
+      remediation: ["Upgrade next to a release outside every matched advisory range and pin that version in the lockfile."],
+      recommendationOnly: false,
+      category: "dependency",
+      file: pkg.source,
+      evidence: `${pkg.name}@${pkg.version}`,
+    }));
+    deps.push({
+      ecosystem: pkg.ecosystem,
+      name: pkg.name,
+      version: pkg.version,
+      source: pkg.source,
+      advisoryId: matches.map((match) => match.advisoryId).join(","),
+      level: "block",
+      summary: ids.join(", "),
+    });
+  }
+  for (const pkg of packages) {
+    if (!isVulnerableVite(pkg.name, pkg.version)) continue;
+    findings.push(netFinding({
+      id: "DEP_VITE",
+      severity: "critical",
+      title: "Vite pin below the CVE-2026-140097 fix",
+      summary: `${pkg.source} pins ${pkg.name} ${pkg.version}.`,
+      why: `${viteAdvisory.summary} ${viteAdvisory.knownExploited}`,
+      remediation: [viteAdvisory.remediation, viteAdvisory.kevAction],
+      recommendationOnly: false,
+      category: "dependency",
+      file: pkg.source,
+      evidence: `${pkg.name}@${pkg.version}`,
+    }));
+    deps.push({
+      ecosystem: pkg.ecosystem,
+      name: pkg.name,
+      version: pkg.version,
+      source: pkg.source,
+      advisoryId: viteAdvisory.id,
+      level: "block",
+      summary: "Exact match inside the CVE-2026-140097 Vite range.",
+    });
+  }
+  for (const pkg of packages) {
+    if (!isVulnerablePrefabUi(pkg.name, pkg.version)) continue;
+    findings.push(netFinding({
+      id: "DEP_PREFAB_UI",
+      severity: "critical",
+      title: "prefab-ui below 0.21.0",
+      summary: `${pkg.source} pins ${pkg.name} ${pkg.version}.`,
+      why: prefabUiAdvisory.summary,
+      remediation: [prefabUiAdvisory.remediation],
+      recommendationOnly: false,
+      category: "dependency",
+      file: pkg.source,
+      evidence: `${pkg.name}@${pkg.version}`,
+    }));
+    deps.push({
+      ecosystem: pkg.ecosystem,
+      name: pkg.name,
+      version: pkg.version,
+      source: pkg.source,
+      advisoryId: prefabUiAdvisory.id,
+      level: "block",
+      summary: "Exact match below prefab-ui 0.21.0.",
+    });
+  }
+  for (const pkg of packages) {
     if (!isVulnerableMcpSdk(pkg.name, pkg.version)) continue;
     findings.push(netFinding({
       id: "DEP_MCP_SDK",
@@ -237,7 +373,7 @@ export function dependencyFindings(packages: PackageRef[], osv: { hits: OsvHit[]
 
 export function imageLitellm(images: ImageRef[]): PackageRef[] {
   return images.flatMap((image) => {
-    if (!litellmImage(image.image) && !isCompromisedLitellm("litellm", image.tag)) return [];
+    if (!litellmImage(image.image) && !isCompromisedLitellm("litellm", image.tag) && !isVulnerableLitellmCve("litellm", image.tag)) return [];
     return [{ ecosystem: "PyPI" as const, name: "litellm", version: image.tag.replace(/^v/, ""), source: image.source }];
   });
 }
