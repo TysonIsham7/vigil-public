@@ -1,0 +1,39 @@
+{
+  "id": "PHP-2026-12-17",
+  "cves": [
+    "CVE-2024-8928",
+    "CVE-2026-128988",
+    "CVE-2026-150185",
+    "CVE-2026-150387",
+    "CVE-2026-150630",
+    "CVE-2026-150690",
+    "CVE-2026-150691",
+    "CVE-2026-150728",
+    "CVE-2026-150739",
+    "CVE-2026-151055",
+    "CVE-2026-151056",
+    "CVE-2026-151070",
+    "CVE-2026-151083",
+    "CVE-2026-151112",
+    "CVE-2026-151113"
+  ],
+  "published": "2026-12-17",
+  "component": "php",
+  "summary": "PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14, and 8.6.1, released 17 December 2026, are security releases. A disclosed PHP/x.y.z on one of those lines is compared with that line. Other lines are not compared. This does not move the 21 October floors for CVE-2026-109618 and CVE-2026-109619.",
+  "fixed": [
+    { "major": 8, "minor": 2, "patch": 37 },
+    { "major": 8, "minor": 3, "patch": 38 },
+    { "major": 8, "minor": 4, "patch": 29 },
+    { "major": 8, "minor": 5, "patch": 14 },
+    { "major": 8, "minor": 6, "patch": 1 }
+  ],
+  "upgrade": "Upgrade PHP to 8.2.37, 8.3.38, 8.4.29, 8.5.14, or 8.6.1 on that line.",
+  "sources": [
+    "https://www.php.net/archive/2026.php",
+    "https://www.php.net/ChangeLog-8.php#8.2.37",
+    "https://www.php.net/ChangeLog-8.php#8.3.38",
+    "https://www.php.net/ChangeLog-8.php#8.4.29",
+    "https://www.php.net/ChangeLog-8.php#8.5.14",
+    "https://www.php.net/ChangeLog-8.php#8.6.1"
+  ]
+}

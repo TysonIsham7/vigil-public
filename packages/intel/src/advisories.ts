@@ -22,7 +22,9 @@ import nginxAdvisory from "../advisories/nginx-2026-10-14.json" with { type: "js
 import nginxDecemberAdvisory from "../advisories/nginx-2026-12-09.json" with { type: "json" };
 import nodeAdvisory from "../advisories/node-2026-10-21.json" with { type: "json" };
 import nodeDecemberAdvisory from "../advisories/node-2026-12-09.json" with { type: "json" };
+import nodeJsonParseAdvisory from "../advisories/node-2026-12-17.json" with { type: "json" };
 import phpAdvisory from "../advisories/php-cve-2026-109618.json" with { type: "json" };
+import phpDecemberAdvisory from "../advisories/php-2026-12-17.json" with { type: "json" };
 import phpSessionAdvisory from "../advisories/php-cve-2026-115560.json" with { type: "json" };
 import pipAdvisory from "../advisories/pip-26.2.2-emudhra.json" with { type: "json" };
 import pythonAdvisory from "../advisories/python-2026-10-26.json" with { type: "json" };
@@ -55,7 +57,9 @@ export {
   nginxDecemberAdvisory,
   nodeAdvisory,
   nodeDecemberAdvisory,
+  nodeJsonParseAdvisory,
   phpAdvisory,
+  phpDecemberAdvisory,
   phpSessionAdvisory,
   pipAdvisory,
   pythonAdvisory,
@@ -65,6 +69,7 @@ export {
 };
 
 export const PHP_SESSION_PROGRESS_ID = "PHP_CVE_2026_115560";
+export const PHP_DECEMBER_2026_ID = "PHP_2026_12_17";
 
 export function parseVersion(input: string): number[] | null {
   const match = /(\d+)\.(\d+)\.(\d+)/.exec(input);
@@ -91,12 +96,53 @@ export function phpVulnerable(version: string): boolean {
   return true;
 }
 
-/** Names CVE-2026-115560 on an upgrade finding. It does not say the note is non-blocking. */
-export function phpSessionUnfixedLine(): string {
-  return "CVE-2026-115560 has no fixed PHP release yet. The 21 October 2026 releases do not close it.";
+/** True only on the 8.2, 8.3, 8.4, 8.5, and 8.6 lines, below the 17 December 2026 release. */
+export function phpMissingDecemberRelease(version: string): boolean {
+  const parsed = parseVersion(version);
+  if (!parsed) return false;
+  const [major, minor, patch] = parsed;
+  const line = phpDecemberAdvisory.fixed.find((item) => item.major === major && item.minor === minor);
+  if (!line) return false;
+  return patch < line.patch;
 }
 
-/** Informational note for CVE-2026-115560. PHP has not published a fixed version. */
+export function phpDecemberSummary(version: string): string {
+  return `PHP ${version} is below the 17 December 2026 security release on this line. php.net lists 8.2.37, 8.3.38, 8.4.29, 8.5.14, and 8.6.1.`;
+}
+
+/** Names CVE-2026-115560 on an upgrade finding. It does not say the note is non-blocking. */
+export function phpSessionUnfixedLine(): string {
+  return "CVE-2026-115560 is fixed in PHP 8.2.36, 8.3.37, 8.4.28, 8.5.13, and 8.6.0. The 21 October 2026 releases do not close it.";
+}
+
+/**
+ * True on PHP 8.2 through 8.5 below the 19 November 2026 security release.
+ * PHP 8.6 and newer are not compared with 8.6.0. PHP 8.1 and older stay on the October check.
+ */
+export function phpMissingNovemberSecurityRelease(version: string): boolean {
+  const parsed = parseVersion(version);
+  if (!parsed) return false;
+  const [major, minor, patch] = parsed;
+  if (major !== 8 || minor <= 1 || minor >= 6) return false;
+  const line = phpSessionAdvisory.fixed.find((item) => item.major === major && item.minor === minor);
+  if (!line) return false;
+  return (patch ?? 0) < line.patch;
+}
+
+/** Version comparison for CVE-2026-115560 after the 19 November 2026 releases. */
+export function phpNovemberReleaseStatus(version: string | undefined): "vulnerable" | "fixed" | "unknown" {
+  if (!version) return "unknown";
+  if (phpMissingNovemberSecurityRelease(version)) return "vulnerable";
+  const parsed = parseVersion(version);
+  if (!parsed) return "unknown";
+  const [major, minor, patch] = parsed;
+  if (major > 8 || (major === 8 && minor >= 6)) return "fixed";
+  const line = phpSessionAdvisory.fixed.find((item) => item.major === major && item.minor === minor);
+  if (line && (patch ?? 0) >= line.patch) return "fixed";
+  return "unknown";
+}
+
+/** Version comparison for CVE-2026-115560. It does not block a deploy. */
 export function phpSessionProgressNote(version?: string): {
   id: typeof PHP_SESSION_PROGRESS_ID;
   title: string;
@@ -104,12 +150,12 @@ export function phpSessionProgressNote(version?: string): {
   remediation: string[];
 } {
   const prefix = version
-    ? `PHP ${version} meets the 21 October 2026 releases. Those releases do not close CVE-2026-115560. `
-    : "PHP was detected. CVE-2026-115560 has no patched release yet. ";
+    ? `PHP ${version} is below the 19 November 2026 security release. `
+    : "PHP was detected. ";
   return {
     id: PHP_SESSION_PROGRESS_ID,
-    title: "PHP session upload progress",
-    summary: `${prefix}PHP has not published a fixed version. This note does not mean the unusual session configuration is present.`,
+    title: "PHP 19 November 2026 security release",
+    summary: `${prefix}CVE-2026-115560 is fixed in 8.2.36, 8.3.37, 8.4.28, 8.5.13, and 8.6.0. The 21 October 2026 releases do not close it.`,
     remediation: [phpSessionAdvisory.mitigation],
   };
 }
@@ -389,6 +435,23 @@ export function nodeMissingDecemberSecurityRelease(version: string): boolean {
   if (line) return cmpVersion(parsed, [line.major, line.minor, line.patch]) < 0;
   const newest = nodeDecemberAdvisory.fixedLines.reduce((best, item) => (item.major > best.major ? item : best));
   return parsed[0] < newest.major;
+}
+
+/**
+ * True for Node.js 26 below 26.15.1, including a pre-release of 26.15.1.
+ * Node.js 22, 24, and 27 are not this check. The October floors stay on nodeMissingSecurityRelease.
+ */
+export function nodeMissingJsonParseFix(version: string): boolean {
+  const floor = parseVersion(nodeJsonParseAdvisory.fixed);
+  if (!floor) return false;
+  const match = /(?<![0-9])26\.(\d+)\.(\d+)/.exec(version);
+  if (!match?.[1] || !match[2]) return false;
+  const parsed = [26, Number(match[1]), Number(match[2])];
+  const order = cmpVersion(parsed, floor);
+  if (order < 0) return true;
+  if (order > 0) return false;
+  const after = version.slice((match.index ?? 0) + match[0].length);
+  return /^-[A-Za-z]/.test(after);
 }
 
 /**
