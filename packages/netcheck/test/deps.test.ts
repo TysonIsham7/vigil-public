@@ -221,6 +221,13 @@ describe("doctor toolchain", () => {
     expect(assessToolchain({ nodeVersion: "v22.23.4" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(true);
     expect(assessToolchain({ nodeVersion: "v22.24.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(false);
     expect(assessToolchain({ nodeVersion: "v26.15.0" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_09")).toBe(false);
+    const node26 = assessToolchain({ nodeVersion: "v26.15.0" });
+    expect(node26.some((finding) => finding.id === "TOOLCHAIN_NODE")).toBe(false);
+    expect(node26.find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toMatchObject({ recommendationOnly: true, evidence: "26.15.0" });
+    expect(assessToolchain({ nodeVersion: "v26.15.1" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ nodeVersion: "v26.12.1" }).find((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")?.evidence).toBe("26.12.1");
+    expect(assessToolchain({ nodeVersion: "v22.23.3" }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
+    expect(assessToolchain({ images: [{ image: "node:26.15.0", tag: "26.15.0", source: "Dockerfile", line: 1 }] }).some((finding) => finding.id === "TOOLCHAIN_NODE_2026_12_17")).toBe(false);
     expect(assessToolchain({ curlVersion: "curl 8.23.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL")).toBe(false);
     expect(assessToolchain({ curlVersion: "curl 8.23.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL_2026_12_09")).toBe(true);
     expect(assessToolchain({ curlVersion: "curl 8.24.0" }).some((finding) => finding.id === "TOOLCHAIN_CURL_2026_12_09")).toBe(false);

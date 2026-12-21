@@ -24,12 +24,16 @@ import {
   nginxMissingSecurityRelease,
   nodeAdvisory,
   nodeMissingDecemberSecurityRelease,
+  nodeMissingJsonParseFix,
   nodeMissingSecurityRelease,
   pythonMissingSecurityRelease,
   litellmImage,
   lmdeployAdvisory,
   classifyPhpHeaders,
   phpAdvisory,
+  phpMissingDecemberRelease,
+  phpMissingNovemberSecurityRelease,
+  phpNovemberReleaseStatus,
   phpSessionAdvisory,
   phpSessionProgressNote,
   phpSessionUnfixedLine,
@@ -99,16 +103,53 @@ describe("advisories", () => {
     })).toMatchObject({ status: "vulnerable", version: "8.2.34", severity: "high" });
   });
 
-  it("keeps CVE-2026-115560 informational until PHP publishes a fixed release", () => {
-    expect(phpSessionAdvisory.fixed).toEqual([]);
+  it("compares CVE-2026-115560 with the 19 November 2026 releases", () => {
+    expect(phpSessionAdvisory.fixed).toEqual([
+      { major: 8, minor: 2, patch: 36 },
+      { major: 8, minor: 3, patch: 37 },
+      { major: 8, minor: 4, patch: 28 },
+      { major: 8, minor: 5, patch: 13 },
+    ]);
     expect(phpSessionAdvisory.cves).toEqual(["CVE-2026-115560"]);
+    expect(phpMissingNovemberSecurityRelease("8.5.12")).toBe(true);
+    expect(phpMissingNovemberSecurityRelease("8.5.13")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.2.35")).toBe(true);
+    expect(phpMissingNovemberSecurityRelease("8.2.36")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.6.0")).toBe(false);
+    expect(phpMissingNovemberSecurityRelease("8.1.33")).toBe(false);
+    expect(phpNovemberReleaseStatus("8.5.12")).toBe("vulnerable");
+    expect(phpNovemberReleaseStatus("8.5.13")).toBe("fixed");
+    expect(phpNovemberReleaseStatus("8.6.0")).toBe("fixed");
+    expect(phpNovemberReleaseStatus("7.4.33")).toBe("unknown");
     const note = phpSessionProgressNote("8.5.12");
     expect(note.id).toBe("PHP_CVE_2026_115560");
     expect(note.summary).toMatch(/8\.5\.12/);
+    expect(note.summary).toMatch(/8\.5\.13/);
+    expect(note.summary).not.toMatch(/has not published a fixed version/);
     expect(note.remediation[0]).toMatch(/session\.upload_progress\.enabled=0/);
     expect(note.remediation[0]).toMatch(/does not block a deploy or hold a page/);
     expect(phpSessionUnfixedLine()).toMatch(/CVE-2026-115560/);
+    expect(phpSessionUnfixedLine()).toMatch(/8\.2\.36/);
     expect(phpSessionUnfixedLine()).not.toMatch(/does not block a deploy or hold a page/);
+  });
+
+  it("compares only the 17 December 2026 PHP lines", () => {
+    expect(phpMissingDecemberRelease("8.2.36")).toBe(true);
+    expect(phpMissingDecemberRelease("8.2.37")).toBe(false);
+    expect(phpMissingDecemberRelease("8.3.37")).toBe(true);
+    expect(phpMissingDecemberRelease("8.3.38")).toBe(false);
+    expect(phpMissingDecemberRelease("8.4.28")).toBe(true);
+    expect(phpMissingDecemberRelease("8.4.29")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5.13")).toBe(true);
+    expect(phpMissingDecemberRelease("8.5.14")).toBe(false);
+    expect(phpMissingDecemberRelease("8.6.0")).toBe(true);
+    expect(phpMissingDecemberRelease("8.6.1")).toBe(false);
+    expect(phpMissingDecemberRelease("8.1.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.0.30")).toBe(false);
+    expect(phpMissingDecemberRelease("7.4.33")).toBe(false);
+    expect(phpMissingDecemberRelease("8.5")).toBe(false);
+    expect(phpVulnerable("8.5.13")).toBe(false);
+    expect(phpVulnerable("8.6.0")).toBe(false);
   });
 
   it("classifies PHP2Shell from X-Powered-By and Server only", () => {
@@ -193,6 +234,19 @@ describe("advisories", () => {
     expect(nodeAdvisory.knownExploited).toMatch(/2026\.10\.27/);
     expect(nodeAdvisory.knownExploited).toMatch(/CVE-2026-111497/);
     expect(nodeAdvisory.kevAction).toMatch(/21 October 2026/);
+  });
+
+  it("flags Node 26 below 26.15.1 and leaves 22, 24, and 27 alone", () => {
+    expect(nodeMissingJsonParseFix("v26.15.0")).toBe(true);
+    expect(nodeMissingJsonParseFix("26.12.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.15.1-rc.1")).toBe(true);
+    expect(nodeMissingJsonParseFix("v26.15.1+build")).toBe(false);
+    expect(nodeMissingJsonParseFix("v26.16.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v22.23.4")).toBe(false);
+    expect(nodeMissingJsonParseFix("v24.24.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("v27.0.0-alpha.0.3.0")).toBe(false);
+    expect(nodeMissingJsonParseFix("26.15")).toBe(false);
   });
 
   it("flags nginx builds below the 14 October 2026 security release", () => {

@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.20.1",
+  "version": "2026.12.21.1",
   "frameworks": {
     "nistCsf": "2.0",
     "cis": "8.1"
@@ -109,6 +109,7 @@
     "DOMAIN_CREDENTIAL_HTTP": { "domain": "human-factors", "nist": "PR.DS", "cis": { "control": 3, "safeguard": "3.10", "safeguardTitle": "Encrypt Sensitive Data in Transit" } },
     "PHP_CVE_2026_109618": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.4", "safeguardTitle": "Perform Automated Application Patch Management" } },
     "PHP_CVE_2026_115560": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.4", "safeguardTitle": "Perform Automated Application Patch Management" } },
+    "PHP_2026_12_17": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.4", "safeguardTitle": "Perform Automated Application Patch Management" } },
     "PHP2SHELL_EXPOSURE": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.4", "safeguardTitle": "Perform Automated Application Patch Management" } },
     "WP_FINGERPRINT": { "domain": "application-software", "nist": "ID.AM", "cis": { "control": 2, "safeguard": "2.1", "safeguardTitle": "Establish and Maintain a Software Inventory" } },
     "WP_CVE_2026_119977": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.4", "safeguardTitle": "Perform Automated Application Patch Management" } },
@@ -117,6 +118,7 @@
     "DEP_OSV": { "domain": "application-software", "nist": "ID.RA", "cis": { "control": 7, "safeguard": "7.1", "safeguardTitle": "Establish and Maintain a Vulnerability Management Process" } },
     "TOOLCHAIN_NODE": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
     "TOOLCHAIN_NODE_2026_12_09": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
+    "TOOLCHAIN_NODE_2026_12_17": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
     "TOOLCHAIN_CURL": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
     "TOOLCHAIN_CURL_2026_12_09": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
     "TOOLCHAIN_GO": { "domain": "endpoint-device", "nist": "ID.RA", "cis": { "control": 2, "safeguard": "2.2", "safeguardTitle": "Ensure Authorized Software is Currently Supported" } },
